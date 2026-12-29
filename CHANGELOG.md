@@ -2,6 +2,16 @@
 
 All notable changes to CleanShield will be documented in this file.
 
+## [1.1.0] - 2026-12-29
+
+### Fixed
+- **YouTube ads slipping through the newer 2025/2026 player UI:**
+  - Added `src/content/youtube-blocker.js` running in `MAIN` world at `document_start` to strip `adPlacements`, `playerAds`, `adSlots`, `adBreakHeartbeatParams`, and `adBreakParams` from `ytInitialPlayerResponse`, `JSON.parse`, and `Response.prototype.json` (`/youtubei/v1/player`, `/youtubei/v1/next`).
+  - Upgraded `src/content/youtube.js` ad detection beyond `.ad-showing`/`.ad-interrupting` to also detect visible `.ytp-ad-player-overlay-layout`, `.ytp-ad-badge`, skip/preview containers, and YouTube's yellow ad progress bar.
+  - Added full pointer/mouse click dispatch sequence (`pointerdown` → `mousedown` → `pointerup` → `mouseup` → `click`) plus text/aria-label skip button fallback scoped strictly to active ad states.
+  - Faster reaction loop (`30ms` observer debounce, `200ms` active check) with `loadedmetadata`/`durationchange` seek retries and hidden promo card container (`.ytp-ad-player-overlay-layout__player-card-container`).
+  - Added live `data-cleanshield-yt` DOM flag sync so pausing CleanShield or turning off the YouTube handler disables the `MAIN`-world stripper as well.
+
 ## [1.0.0] - 2026-12-29
 
 ### Added

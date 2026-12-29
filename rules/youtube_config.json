@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updatedAt": "2026-12-29",
-  "description": "Updatable DOM selectors for YouTube ad skipping and cosmetic hiding. Edit this file or override it in Options when YouTube changes its markup.",
+  "description": "Updatable DOM selectors for YouTube ad detection, skipping, fast-forwarding, and cosmetic hiding.",
   "playerSelectors": [
     "#movie_player",
     ".html5-video-player"
@@ -10,12 +10,30 @@
     "ad-showing",
     "ad-interrupting"
   ],
+  "adIndicatorSelectors": [
+    ".ytp-ad-player-overlay-layout",
+    ".ytp-ad-player-overlay",
+    ".ytp-ad-badge",
+    ".ytp-ad-simple-ad-badge",
+    ".ytp-ad-preview-container",
+    ".ytp-ad-skip-button-container",
+    ".ytp-ad-skip-button-slot",
+    ".ytp-skip-ad-button",
+    ".ytp-ad-visit-advertiser-button",
+    ".ytp-ad-player-overlay-layout__ad-info-container",
+    ".ytp-ad-player-overlay-layout__skip-or-preview-container"
+  ],
   "skipButtonSelectors": [
     ".ytp-skip-ad-button",
     ".ytp-ad-skip-button",
     ".ytp-ad-skip-button-modern",
     ".ytp-ad-skip-button-slot button",
+    ".ytp-ad-skip-button-container button",
+    ".ytp-ad-player-overlay-layout__skip-or-preview-container button",
+    "[id^='skip-button:'] button",
+    "[id^='skip-button:']",
     "button.ytp-skip-ad-button",
+    "button[aria-label^='Skip' i]",
     ".videoAdUiSkipButton"
   ],
   "overlayCloseSelectors": [
@@ -45,6 +63,9 @@
     ".ytp-ad-image-overlay",
     ".ytp-ad-text-overlay",
     ".ytp-ad-module .ytp-ad-player-overlay-flyout-cta",
+    ".ytp-ad-player-overlay-layout__player-card-container",
+    ".ytp-ad-player-overlay-instream-info",
+    ".ytp-suggested-action",
     ".ytd-merch-shelf-renderer",
     ".ytd-action-companion-ad-renderer",
     ".ytd-watch-next-secondary-results-renderer ytd-ad-slot-renderer",

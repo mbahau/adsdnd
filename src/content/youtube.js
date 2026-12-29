@@ -6,11 +6,31 @@
   const FALLBACK_CONFIG = {
     playerSelectors: ['#movie_player', '.html5-video-player'],
     adShowingClasses: ['ad-showing', 'ad-interrupting'],
+    adIndicatorSelectors: [
+      '.ytp-ad-player-overlay-layout',
+      '.ytp-ad-player-overlay',
+      '.ytp-ad-badge',
+      '.ytp-ad-simple-ad-badge',
+      '.ytp-ad-preview-container',
+      '.ytp-ad-skip-button-container',
+      '.ytp-ad-skip-button-slot',
+      '.ytp-skip-ad-button',
+      '.ytp-ad-visit-advertiser-button',
+      '.ytp-ad-player-overlay-layout__ad-info-container',
+      '.ytp-ad-player-overlay-layout__skip-or-preview-container'
+    ],
     skipButtonSelectors: [
       '.ytp-skip-ad-button',
       '.ytp-ad-skip-button',
       '.ytp-ad-skip-button-modern',
-      '.ytp-ad-skip-button-slot button'
+      '.ytp-ad-skip-button-slot button',
+      '.ytp-ad-skip-button-container button',
+      '.ytp-ad-player-overlay-layout__skip-or-preview-container button',
+      "[id^='skip-button:'] button",
+      "[id^='skip-button:']",
+      'button.ytp-skip-ad-button',
+      "button[aria-label^='Skip' i]",
+      '.videoAdUiSkipButton'
     ],
     overlayCloseSelectors: ['.ytp-ad-overlay-close-button'],
     hideSelectors: [
@@ -18,7 +38,8 @@
       'ytd-in-feed-ad-layout-renderer',
       '#masthead-ad',
       '#player-ads',
-      '.ytp-ad-overlay-container'
+      '.ytp-ad-overlay-container',
+      '.ytp-ad-player-overlay-layout__player-card-container'
     ],
     annotationSelectors: ['.ytp-cards-teaser', '.ytp-ce-element'],
     fastForwardPlaybackRate: 16
@@ -36,6 +57,7 @@
 
   let observer = null;
   let checkTimer = null;
+  let boundVideo = null;
   let savedVideoState = null; // { muted, playbackRate }
   let lastReportedAdKey = '';
   let lastReportedAt = 0;
@@ -58,15 +80,30 @@
     return !isAllowlisted(host, settings.allowlist);
   }
 
+  function syncMainWorldFlag() {
+    try {
+      document.documentElement?.setAttribute('data-cleanshield-yt', isActive() ? 'on' : 'off');
+    } catch {
+      // Ignore if documentElement not ready
+    }
+  }
+
   function isSafeSelector(selector) {
     return typeof selector === 'string' && selector.trim().length > 0 && !/[{};<]/.test(selector) && !/\/\*|\*\//.test(selector);
+  }
+
+  function isElementVisible(el) {
+    if (!(el instanceof Element)) return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
   }
 
   function setStyle(id, selectors) {
     const valid = Array.isArray(selectors) ? selectors.filter(isSafeSelector) : [];
     if (valid.length === 0) {
-      const old = document.getElementById(id);
-      if (old) old.remove();
+      document.getElementById(id)?.remove();
       return;
     }
     let el = document.getElementById(id);
@@ -85,6 +122,7 @@
   }
 
   function applyStyles() {
+    syncMainWorldFlag();
     if (!isActive()) {
       removeStyles();
       return;
@@ -100,7 +138,7 @@
   function reportAdHandled(reason) {
     const now = Date.now();
     const key = `${reason}:${location.pathname}${location.search}`;
-    if (key === lastReportedAdKey && now - lastReportedAt < 3500) return;
+    if (key === lastReportedAdKey && now - lastReportedAt < 2500) return;
     lastReportedAdKey = key;
     lastReportedAt = now;
     try {
@@ -114,11 +152,102 @@
     }
   }
 
-  function getPlayer() {
+  function getActivePlayers() {
+    const seen = new Set();
+    const players = [];
     for (const sel of config.playerSelectors || []) {
-      const el = document.querySelector(sel);
-      if (el) return el;
+      for (const el of document.querySelectorAll(sel)) {
+        if (!seen.has(el)) {
+          seen.add(el);
+          players.push(el);
+        }
+      }
     }
+    return players;
+  }
+
+  function isProgressBarYellow(player) {
+    const bar = player.querySelector('.ytp-play-progress');
+    if (!bar) return false;
+    const bg = window.getComputedStyle(bar).backgroundColor || '';
+    const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!match) return false;
+    const r = Number(match[1]);
+    const g = Number(match[2]);
+    const b = Number(match[3]);
+    // YouTube ad progress bar is yellow (#ffcc00); regular playback is red/pink
+    return r >= 220 && g >= 170 && b <= 80;
+  }
+
+  function isAdPlayingInPlayer(player) {
+    // 1. Classic player classes
+    if ((config.adShowingClasses || []).some((cls) => player.classList.contains(cls))) {
+      return true;
+    }
+
+    // 2. Visible YouTube 2025/2026 ad overlay, badge, or skip container inside the player
+    for (const sel of config.adIndicatorSelectors || []) {
+      try {
+        const el = player.querySelector(sel);
+        if (el && isElementVisible(el)) {
+          return true;
+        }
+      } catch {
+        // Ignore invalid override selector
+      }
+    }
+
+    // 3. Fallback: ad yellow scrubber bar
+    if (isProgressBarYellow(player)) {
+      return true;
+    }
+
+    return false;
+  }
+
+  function triggerRealClick(el) {
+    const rect = el.getBoundingClientRect();
+    const opts = {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2
+    };
+    try {
+      el.dispatchEvent(new PointerEvent('pointerdown', opts));
+      el.dispatchEvent(new MouseEvent('mousedown', opts));
+      el.dispatchEvent(new PointerEvent('pointerup', opts));
+      el.dispatchEvent(new MouseEvent('mouseup', opts));
+    } catch {
+      // Fallback to native click
+    }
+    el.click();
+  }
+
+  function findVisibleSkipButton(player) {
+    for (const sel of config.skipButtonSelectors || []) {
+      try {
+        const nodes = player.querySelectorAll(sel);
+        for (const btn of nodes) {
+          if (btn instanceof HTMLElement && !btn.disabled && isElementVisible(btn)) {
+            return btn;
+          }
+        }
+      } catch {
+        // Ignore invalid override selector
+      }
+    }
+
+    // Text-based fallback scoped strictly to player buttons during active ad state
+    for (const btn of player.querySelectorAll('button')) {
+      if (!(btn instanceof HTMLElement) || btn.disabled || !isElementVisible(btn)) continue;
+      const label = `${btn.textContent || ''} ${btn.getAttribute('aria-label') || ''}`.trim();
+      if (/^skip(\s+ad|\s+ads)?$/i.test(label)) {
+        return btn;
+      }
+    }
+
     return null;
   }
 
@@ -133,6 +262,14 @@
     savedVideoState = null;
   }
 
+  function bindVideoListeners(video) {
+    if (!video || video === boundVideo) return;
+    boundVideo = video;
+    for (const evt of ['loadedmetadata', 'durationchange', 'playing']) {
+      video.addEventListener(evt, handleAdState, { passive: true });
+    }
+  }
+
   function handleAdState() {
     if (!isActive()) {
       const video = document.querySelector('video');
@@ -143,58 +280,64 @@
     // 1. Close overlay ad popups if rendered
     for (const sel of config.overlayCloseSelectors || []) {
       const closeBtn = document.querySelector(sel);
-      if (closeBtn instanceof HTMLElement && closeBtn.offsetParent !== null) {
-        closeBtn.click();
+      if (closeBtn instanceof HTMLElement && isElementVisible(closeBtn)) {
+        triggerRealClick(closeBtn);
         reportAdHandled('overlay_closed');
       }
     }
 
-    const player = getPlayer();
-    if (!player) return;
+    const players = getActivePlayers();
+    if (players.length === 0) return;
 
-    const adActive = (config.adShowingClasses || []).some((cls) => player.classList.contains(cls));
-    const video = player.querySelector('video');
+    let handledAnyAd = false;
 
-    if (!adActive) {
-      restoreVideoState(video);
-      return;
-    }
+    for (const player of players) {
+      const video = player.querySelector('video');
+      if (video) bindVideoListeners(video);
 
-    // 2. Try clicking skip buttons immediately
-    for (const sel of config.skipButtonSelectors || []) {
-      const btn = player.querySelector(sel) || document.querySelector(sel);
-      if (btn instanceof HTMLElement && !btn.disabled) {
-        btn.click();
+      const adActive = isAdPlayingInPlayer(player);
+      if (!adActive) {
+        if (!handledAnyAd) restoreVideoState(video);
+        continue;
+      }
+
+      handledAnyAd = true;
+
+      // 2. Try clicking visible skip button immediately with full pointer/mouse sequence
+      const skipBtn = findVisibleSkipButton(player);
+      if (skipBtn) {
+        triggerRealClick(skipBtn);
         reportAdHandled('ad_skipped');
-        return;
       }
-    }
 
-    // 3. Fast-forward & mute unskippable video ads, preserving user preferences
-    if (settings.youtubeFastForward && video) {
-      if (!savedVideoState) {
-        savedVideoState = {
-          muted: video.muted,
-          playbackRate: video.playbackRate || 1
-        };
-      }
-      video.muted = true;
-      const rate = Number(config.fastForwardPlaybackRate) > 1 ? Math.min(Number(config.fastForwardPlaybackRate), 16) : 16;
-      if (video.playbackRate !== rate) {
-        try {
-          video.playbackRate = rate;
-        } catch {
-          // Some browsers clamp playback rate
+      // 3. Mute, speed up, and seek to end on both skippable (during countdown) & unskippable ads
+      if (settings.youtubeFastForward && video) {
+        if (!savedVideoState) {
+          savedVideoState = {
+            muted: video.muted,
+            playbackRate: video.playbackRate || 1
+          };
         }
-      }
-      if (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.1) {
-        try {
-          video.currentTime = video.duration;
-        } catch {
-          // Ignore seek errors on live/protected streams
+        video.muted = true;
+        const rate = Number(config.fastForwardPlaybackRate) > 1
+          ? Math.min(Number(config.fastForwardPlaybackRate), 16)
+          : 16;
+        if (video.playbackRate !== rate) {
+          try {
+            video.playbackRate = rate;
+          } catch {
+            // Browser may clamp rate
+          }
         }
+        if (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.1) {
+          try {
+            video.currentTime = video.duration;
+          } catch {
+            // Ignore seek restrictions
+          }
+        }
+        reportAdHandled('ad_fast_forwarded');
       }
-      reportAdHandled('ad_fast_forwarded');
     }
   }
 
@@ -205,7 +348,7 @@
       checkTimer = setTimeout(() => {
         checkTimer = null;
         handleAdState();
-      }, 120);
+      }, 30);
     });
 
     const target = document.documentElement;
@@ -214,7 +357,7 @@
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['class']
+        attributeFilter: ['class', 'style', 'hidden']
       });
     }
   }
@@ -249,14 +392,23 @@
       // Proceed with defaults
     }
 
+    syncMainWorldFlag();
     await loadConfig();
     applyStyles();
     startObserver();
     handleAdState();
 
-    // Backup lightweight poll for late-mounted players / SPA navigations
-    setInterval(handleAdState, 800);
+    // Fast backup check while on YouTube so late-mounted ads are caught quickly
+    setInterval(handleAdState, 200);
   }
+
+  // Listen for MAIN-world payload strip telemetry (strictly local badge counter)
+  window.addEventListener('message', (event) => {
+    if (event.source !== window || event.origin !== location.origin) return;
+    if (event.data?.source === 'cleanshield-yt-main' && event.data?.type === 'AD_PAYLOAD_STRIPPED') {
+      reportAdHandled('player_response_stripped');
+    }
+  });
 
   if (chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener(async (changes, areaName) => {
