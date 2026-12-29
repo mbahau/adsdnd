@@ -7,6 +7,14 @@ export const DYNAMIC_RULE_ID_RANGES = {
   CUSTOM_BLOCK_MAX: 14999
 };
 
+export const UPDATE_CONFIG = {
+  REPO_URL: 'https://github.com/mbahau/adsdnd',
+  RELEASES_URL: 'https://github.com/mbahau/adsdnd/releases',
+  RAW_BASE_URL: 'https://raw.githubusercontent.com/mbahau/adsdnd/main',
+  ALARM_NAME: 'adsdnd-check-updates',
+  CHECK_INTERVAL_MINUTES: 1440 // 24 hours
+};
+
 export const DEFAULT_SETTINGS = {
   enabled: true,
   youtubeEnabled: true,
@@ -14,6 +22,7 @@ export const DEFAULT_SETTINGS = {
   youtubeHideAnnotations: false,
   cosmeticEnabled: true,
   debugMode: false,
+  autoUpdateEnabled: true,
   rulesets: {
     ads_basic: true,
     privacy_trackers: true,
@@ -30,7 +39,19 @@ export const DEFAULT_STATS = {
   youtubeAdsSkipped: 0
 };
 
+export const DEFAULT_UPDATES = {
+  lastCheckedAt: null,
+  lastError: null,
+  latestVersion: null,
+  updateAvailable: false,
+  remoteYouTubeConfig: null,
+  remoteYouTubeConfigVersion: null,
+  remoteCosmeticSelectors: null,
+  remoteCosmeticVersion: null
+};
+
 export const STORAGE_KEYS = {
   SETTINGS: 'adsdnd_settings',
-  STATS: 'adsdnd_stats'
+  STATS: 'adsdnd_stats',
+  UPDATES: 'adsdnd_updates'
 };

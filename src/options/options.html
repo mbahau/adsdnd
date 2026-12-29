@@ -111,6 +111,29 @@
     </section>
 
     <section class="card">
+      <h2>Self-Updates &amp; Remote Selector Sync</h2>
+      <p class="hint">
+        Checks public static JSON files on GitHub once every 24h to refresh YouTube/cosmetic selectors
+        and notify you about new releases — <strong>never</strong> downloads executable code or sends browsing data.
+      </p>
+      <label class="row">
+        <div>
+          <strong>Auto-check for updates</strong>
+          <span class="sub">Fetches <code>manifest.json</code>, <code>youtube_config.json</code>, and <code>cosmetic_selectors.json</code> with no cookies or credentials</span>
+        </div>
+        <input type="checkbox" id="autoUpdateEnabled" />
+      </label>
+      <div class="field-block">
+        <p id="updateStatus" class="muted">Not checked yet.</p>
+        <div class="btn-row wrap">
+          <button id="checkUpdatesBtn" class="btn btn-primary" type="button">Check for updates now</button>
+          <button id="clearRemoteBtn" class="btn btn-ghost" type="button">Use bundled selectors</button>
+          <a id="downloadUpdateLink" class="btn btn-secondary hidden" href="https://github.com/mbahau/adsdnd/releases" target="_blank" rel="noreferrer">Open latest release</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
       <h2>Backup, Restore &amp; Maintenance</h2>
       <p class="hint">Export or import all settings, allowlists, and custom rules as JSON. All data stays local.</p>
       <div class="btn-row wrap">
@@ -124,7 +147,7 @@
     </section>
 
     <footer class="footer">
-      <span>AdsDND v1.2.0 — MIT License</span>
+      <span>AdsDND v1.3.0 — MIT License</span>
       <a href="https://github.com/mbahau/adsdnd" target="_blank" rel="noreferrer">GitHub Repository</a>
     </footer>
   </main>

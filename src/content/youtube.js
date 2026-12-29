@@ -3,6 +3,7 @@
   const STYLE_ID = 'adsdnd-youtube-style';
   const ANNOTATION_STYLE_ID = 'adsdnd-youtube-annotations';
   const STORAGE_KEY = 'adsdnd_settings';
+  const UPDATES_KEY = 'adsdnd_updates';
 
   const FALLBACK_CONFIG = {
     playerSelectors: ['#movie_player', '.html5-video-player'],
@@ -47,6 +48,7 @@
   };
 
   let config = FALLBACK_CONFIG;
+  let remoteConfig = null;
   let settings = {
     enabled: true,
     youtubeEnabled: true,
@@ -376,18 +378,26 @@
       base = FALLBACK_CONFIG;
     }
 
+    // Precedence: bundled defaults -> remote selector updates -> user manual override
+    const withRemote = remoteConfig && typeof remoteConfig === 'object'
+      ? { ...base, ...remoteConfig }
+      : base;
+
     if (settings.youtubeConfigOverride && typeof settings.youtubeConfigOverride === 'object') {
-      config = { ...base, ...settings.youtubeConfigOverride };
+      config = { ...withRemote, ...settings.youtubeConfigOverride };
     } else {
-      config = base;
+      config = withRemote;
     }
   }
 
   async function init() {
     try {
-      const data = await ext.storage.local.get([STORAGE_KEY]);
+      const data = await ext.storage.local.get([STORAGE_KEY, UPDATES_KEY]);
       if (data[STORAGE_KEY]) {
         settings = { ...settings, ...data[STORAGE_KEY] };
+      }
+      if (data[UPDATES_KEY]?.remoteYouTubeConfig && typeof data[UPDATES_KEY].remoteYouTubeConfig === 'object') {
+        remoteConfig = data[UPDATES_KEY].remoteYouTubeConfig;
       }
     } catch {
       // Proceed with defaults
@@ -413,11 +423,21 @@
 
   if (ext.storage?.onChanged) {
     ext.storage.onChanged.addListener(async (changes, areaName) => {
-      if (areaName !== 'local' || !changes[STORAGE_KEY]) return;
-      settings = { ...settings, ...(changes[STORAGE_KEY].newValue || {}) };
-      await loadConfig();
-      applyStyles();
-      handleAdState();
+      if (areaName !== 'local') return;
+      if (changes[STORAGE_KEY]) {
+        settings = { ...settings, ...(changes[STORAGE_KEY].newValue || {}) };
+      }
+      if (changes[UPDATES_KEY]) {
+        const nextUpdates = changes[UPDATES_KEY].newValue;
+        remoteConfig = nextUpdates?.remoteYouTubeConfig && typeof nextUpdates.remoteYouTubeConfig === 'object'
+          ? nextUpdates.remoteYouTubeConfig
+          : null;
+      }
+      if (changes[STORAGE_KEY] || changes[UPDATES_KEY]) {
+        await loadConfig();
+        applyStyles();
+        handleAdState();
+      }
     });
   }
 

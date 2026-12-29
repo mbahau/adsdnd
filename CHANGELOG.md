@@ -2,6 +2,17 @@
 
 All notable changes to AdsDND will be documented in this file.
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- **MV3-safe self-updates & remote selector sync:**
+  - Added daily `alarms`-based update checker (plus manual **"Check for updates now"** and **"Use bundled selectors"** controls in Options).
+  - Fetches only static public JSON (`manifest.json` version, `rules/youtube_config.json`, `rules/cosmetic_selectors.json`) from `raw.githubusercontent.com/mbahau/adsdnd/main/` using `credentials: 'omit'` — never downloads executable code.
+  - Strictly validates and sanitizes fetched selectors/config (`compareVersions`, `sanitizeCosmeticSelectors`, `sanitizeYouTubeConfig`) before storing in `adsdnd_updates`; merges with precedence `bundled → remote → user override`.
+  - Shows a clickable **Update available** banner in the Popup & Options page when a newer extension version is released on GitHub.
+  - Can be disabled via `autoUpdateEnabled` in Options for strict offline mode.
+- Extended `scripts/validate.js` to also verify `UPDATES_KEY` sync across `defaults.js`, `cosmetic.js`, and `youtube.js`, and added unit tests for all self-update helpers.
+
 ## [1.2.0] - 2026-12-29
 
 ### Added

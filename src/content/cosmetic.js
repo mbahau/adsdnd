@@ -2,6 +2,7 @@
   const ext = globalThis.browser ?? globalThis.chrome;
   const STYLE_ID = 'adsdnd-cosmetic-style';
   const STORAGE_KEY = 'adsdnd_settings';
+  const UPDATES_KEY = 'adsdnd_updates';
 
   function normalizeHost(hostname) {
     return (hostname || '').toLowerCase().replace(/^www\./, '').replace(/\.+$/, '');
@@ -74,8 +75,11 @@
 
   async function applyCosmeticRules() {
     try {
-      const data = await ext.storage.local.get([STORAGE_KEY]);
+      const data = await ext.storage.local.get([STORAGE_KEY, UPDATES_KEY]);
       const settings = data[STORAGE_KEY] || { enabled: true, cosmeticEnabled: true, allowlist: [], customSelectors: {} };
+      const remoteSelectors = Array.isArray(data[UPDATES_KEY]?.remoteCosmeticSelectors)
+        ? data[UPDATES_KEY].remoteCosmeticSelectors
+        : [];
       const host = normalizeHost(location.hostname);
 
       if (!settings.enabled || !settings.cosmeticEnabled || isAllowlisted(host, settings.allowlist)) {
@@ -88,7 +92,7 @@
         Promise.resolve(getCustomSelectorsForHost(host, settings.customSelectors))
       ]);
 
-      injectSelectors([...generic, ...custom]);
+      injectSelectors([...generic, ...remoteSelectors, ...custom]);
     } catch {
       // Ignore context invalidation after extension reload
     }
@@ -98,7 +102,7 @@
 
   if (ext.storage?.onChanged) {
     ext.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === 'local' && changes[STORAGE_KEY]) {
+      if (areaName === 'local' && (changes[STORAGE_KEY] || changes[UPDATES_KEY])) {
         applyCosmeticRules();
       }
     });

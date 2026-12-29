@@ -238,6 +238,7 @@ export function mergeSettings(defaults, saved) {
     youtubeHideAnnotations: typeof base.youtubeHideAnnotations === 'boolean' ? base.youtubeHideAnnotations : defaults.youtubeHideAnnotations,
     cosmeticEnabled: typeof base.cosmeticEnabled === 'boolean' ? base.cosmeticEnabled : defaults.cosmeticEnabled,
     debugMode: typeof base.debugMode === 'boolean' ? base.debugMode : defaults.debugMode,
+    autoUpdateEnabled: typeof base.autoUpdateEnabled === 'boolean' ? base.autoUpdateEnabled : defaults.autoUpdateEnabled,
     rulesets,
     allowlist: sanitizeDomainList(base.allowlist),
     customBlockedDomains: sanitizeDomainList(base.customBlockedDomains),
@@ -246,4 +247,83 @@ export function mergeSettings(defaults, saved) {
       ? base.youtubeConfigOverride
       : null
   };
+}
+
+/**
+ * Compare two dotted semantic version strings (e.g. "1.3.0" vs "1.2.9").
+ * Returns 1 if a > b, -1 if a < b, 0 if equal.
+ */
+export function compareVersions(a, b) {
+  const parse = (v) => String(v || '0').trim().replace(/^v/i, '').split('.').map((n) => {
+    const num = Number.parseInt(n, 10);
+    return Number.isFinite(num) && num >= 0 ? num : 0;
+  });
+  const pa = parse(a);
+  const pb = parse(b);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+
+/**
+ * Strictly sanitize a fetched cosmetic selector array so untrusted/malformed data
+ * cannot inject style blocks or unbounded CSS.
+ */
+export function sanitizeCosmeticSelectors(list, maxCount = 500) {
+  if (!Array.isArray(list)) return null;
+  const valid = [];
+  const seen = new Set();
+  for (const item of list) {
+    if (!isValidCssSelector(item)) continue;
+    const trimmed = item.trim();
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      valid.push(trimmed);
+    }
+    if (valid.length >= maxCount) break;
+  }
+  return valid.length > 0 ? valid : null;
+}
+
+const YT_SELECTOR_ARRAY_KEYS = [
+  'playerSelectors',
+  'adIndicatorSelectors',
+  'skipButtonSelectors',
+  'overlayCloseSelectors',
+  'hideSelectors',
+  'annotationSelectors'
+];
+
+/**
+ * Strictly sanitize a fetched YouTube config JSON object (data only, zero code).
+ */
+export function sanitizeYouTubeConfig(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+  const out = {};
+
+  for (const key of YT_SELECTOR_ARRAY_KEYS) {
+    if (Array.isArray(obj[key])) {
+      const cleaned = sanitizeCosmeticSelectors(obj[key], 150);
+      if (cleaned) out[key] = cleaned;
+    }
+  }
+
+  if (Array.isArray(obj.adShowingClasses)) {
+    const classes = obj.adShowingClasses
+      .filter((c) => typeof c === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(c.trim()))
+      .map((c) => c.trim())
+      .slice(0, 20);
+    if (classes.length > 0) out.adShowingClasses = classes;
+  }
+
+  if (Number.isFinite(obj.fastForwardPlaybackRate)) {
+    out.fastForwardPlaybackRate = Math.max(1, Math.min(16, Number(obj.fastForwardPlaybackRate)));
+  }
+
+  return Object.keys(out).length > 0 ? out : null;
 }

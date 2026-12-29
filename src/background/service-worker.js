@@ -3,16 +3,21 @@ import {
   ALL_RULESET_IDS,
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
+  DEFAULT_UPDATES,
   DYNAMIC_RULE_ID_RANGES,
-  STORAGE_KEYS
+  STORAGE_KEYS,
+  UPDATE_CONFIG
 } from '../shared/defaults.js';
 import {
   buildDnrAllowRule,
   buildDnrBlockRule,
+  compareVersions,
   isHostnameAllowlisted,
   isValidCssSelector,
   mergeSettings,
-  normalizeDomain
+  normalizeDomain,
+  sanitizeCosmeticSelectors,
+  sanitizeYouTubeConfig
 } from '../shared/rule-utils.js';
 
 const MAX_DEBUG_ENTRIES = 50;
@@ -21,22 +26,107 @@ const debugLog = []; // ring buffer of recent matches (local memory only)
 let statsPersistTimer = null;
 let cachedStats = { ...DEFAULT_STATS };
 let cachedSettings = mergeSettings(DEFAULT_SETTINGS, null);
+let cachedUpdates = { ...DEFAULT_UPDATES };
 
 async function loadState() {
-  const data = await ext.storage.local.get([STORAGE_KEYS.SETTINGS, STORAGE_KEYS.STATS]);
+  const data = await ext.storage.local.get([
+    STORAGE_KEYS.SETTINGS,
+    STORAGE_KEYS.STATS,
+    STORAGE_KEYS.UPDATES
+  ]);
   cachedSettings = mergeSettings(DEFAULT_SETTINGS, data[STORAGE_KEYS.SETTINGS]);
   const rawStats = data[STORAGE_KEYS.STATS];
   cachedStats = {
     totalBlocked: Number.isFinite(rawStats?.totalBlocked) ? rawStats.totalBlocked : 0,
     youtubeAdsSkipped: Number.isFinite(rawStats?.youtubeAdsSkipped) ? rawStats.youtubeAdsSkipped : 0
   };
-  return { settings: cachedSettings, stats: cachedStats };
+  const rawUpdates = data[STORAGE_KEYS.UPDATES];
+  cachedUpdates = rawUpdates && typeof rawUpdates === 'object'
+    ? { ...DEFAULT_UPDATES, ...rawUpdates }
+    : { ...DEFAULT_UPDATES };
+  return { settings: cachedSettings, stats: cachedStats, updates: cachedUpdates };
+}
+
+async function syncUpdateAlarm(settings) {
+  if (!ext.alarms) return;
+  try {
+    if (settings.autoUpdateEnabled) {
+      await ext.alarms.create(UPDATE_CONFIG.ALARM_NAME, {
+        delayInMinutes: 10,
+        periodInMinutes: UPDATE_CONFIG.CHECK_INTERVAL_MINUTES
+      });
+    } else {
+      await ext.alarms.clear(UPDATE_CONFIG.ALARM_NAME);
+    }
+  } catch {
+    // Ignore if alarms API unavailable
+  }
+}
+
+async function fetchJsonNoCreds(url, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function checkForUpdates() {
+  const currentVersion = ext.runtime.getManifest?.().version || '0.0.0';
+  const base = UPDATE_CONFIG.RAW_BASE_URL;
+  const next = {
+    ...cachedUpdates,
+    lastCheckedAt: new Date().toISOString(),
+    lastError: null
+  };
+
+  try {
+    const [remoteManifest, remoteYt, remoteCosmetic] = await Promise.all([
+      fetchJsonNoCreds(`${base}/manifest.json`),
+      fetchJsonNoCreds(`${base}/rules/youtube_config.json`),
+      fetchJsonNoCreds(`${base}/rules/cosmetic_selectors.json`)
+    ]);
+
+    if (typeof remoteManifest?.version === 'string') {
+      next.latestVersion = remoteManifest.version.trim();
+      next.updateAvailable = compareVersions(next.latestVersion, currentVersion) > 0;
+    }
+
+    const sanitizedYt = sanitizeYouTubeConfig(remoteYt);
+    if (sanitizedYt) {
+      next.remoteYouTubeConfig = sanitizedYt;
+      next.remoteYouTubeConfigVersion = typeof remoteYt?.version === 'string' ? remoteYt.version : null;
+    }
+
+    const sanitizedCosmetic = sanitizeCosmeticSelectors(remoteCosmetic?.selectors);
+    if (sanitizedCosmetic) {
+      next.remoteCosmeticSelectors = sanitizedCosmetic;
+      next.remoteCosmeticVersion = typeof remoteCosmetic?.version === 'string' ? remoteCosmetic.version : null;
+    }
+  } catch (err) {
+    next.lastError = err?.message || 'Update check failed';
+  }
+
+  cachedUpdates = next;
+  await ext.storage.local.set({ [STORAGE_KEYS.UPDATES]: cachedUpdates });
+  return cachedUpdates;
 }
 
 async function saveSettings(next) {
   cachedSettings = mergeSettings(DEFAULT_SETTINGS, next);
   await ext.storage.local.set({ [STORAGE_KEYS.SETTINGS]: cachedSettings });
   await syncDeclarativeNetRequest(cachedSettings);
+  await syncUpdateAlarm(cachedSettings);
   return cachedSettings;
 }
 
@@ -151,17 +241,30 @@ ext.runtime.onInstalled.addListener(async () => {
   const { settings } = await loadState();
   await ext.storage.local.set({
     [STORAGE_KEYS.SETTINGS]: settings,
-    [STORAGE_KEYS.STATS]: cachedStats
+    [STORAGE_KEYS.STATS]: cachedStats,
+    [STORAGE_KEYS.UPDATES]: cachedUpdates
   });
   await syncDeclarativeNetRequest(settings);
+  await syncUpdateAlarm(settings);
   await refreshActiveTabBadge();
 });
 
 ext.runtime.onStartup.addListener(async () => {
   const { settings } = await loadState();
   await syncDeclarativeNetRequest(settings);
+  await syncUpdateAlarm(settings);
   await refreshActiveTabBadge();
 });
+
+if (ext.alarms?.onAlarm) {
+  ext.alarms.onAlarm.addListener(async (alarm) => {
+    if (alarm?.name !== UPDATE_CONFIG.ALARM_NAME) return;
+    await loadState();
+    if (cachedSettings.autoUpdateEnabled) {
+      await checkForUpdates();
+    }
+  });
+}
 
 // Keep cached settings in sync when changed directly in storage
 ext.storage.onChanged.addListener((changes, areaName) => {
@@ -175,6 +278,10 @@ ext.storage.onChanged.addListener((changes, areaName) => {
       totalBlocked: Number.isFinite(raw?.totalBlocked) ? raw.totalBlocked : 0,
       youtubeAdsSkipped: Number.isFinite(raw?.youtubeAdsSkipped) ? raw.youtubeAdsSkipped : 0
     };
+  }
+  if (changes[STORAGE_KEYS.UPDATES]) {
+    const raw = changes[STORAGE_KEYS.UPDATES].newValue;
+    cachedUpdates = raw && typeof raw === 'object' ? { ...DEFAULT_UPDATES, ...raw } : { ...DEFAULT_UPDATES };
   }
 });
 
@@ -248,6 +355,16 @@ async function handleMessage(message, sender) {
       return {
         settings: cachedSettings,
         stats: cachedStats,
+        updates: {
+          currentVersion: ext.runtime.getManifest?.().version || '0.0.0',
+          lastCheckedAt: cachedUpdates.lastCheckedAt,
+          lastError: cachedUpdates.lastError,
+          latestVersion: cachedUpdates.latestVersion,
+          updateAvailable: cachedUpdates.updateAvailable,
+          remoteYouTubeConfigVersion: cachedUpdates.remoteYouTubeConfigVersion,
+          remoteCosmeticVersion: cachedUpdates.remoteCosmeticVersion,
+          releasesUrl: UPDATE_CONFIG.RELEASES_URL
+        },
         activeTab: activeTab
           ? {
               id: activeTab.id,
@@ -347,6 +464,28 @@ async function handleMessage(message, sender) {
       await ext.storage.local.set({ [STORAGE_KEYS.STATS]: cachedStats });
       await refreshActiveTabBadge();
       return { stats: cachedStats };
+    }
+
+    case 'CHECK_UPDATES': {
+      const updates = await checkForUpdates();
+      return {
+        updates: {
+          currentVersion: ext.runtime.getManifest?.().version || '0.0.0',
+          lastCheckedAt: updates.lastCheckedAt,
+          lastError: updates.lastError,
+          latestVersion: updates.latestVersion,
+          updateAvailable: updates.updateAvailable,
+          remoteYouTubeConfigVersion: updates.remoteYouTubeConfigVersion,
+          remoteCosmeticVersion: updates.remoteCosmeticVersion,
+          releasesUrl: UPDATE_CONFIG.RELEASES_URL
+        }
+      };
+    }
+
+    case 'CLEAR_REMOTE_UPDATES': {
+      cachedUpdates = { ...DEFAULT_UPDATES };
+      await ext.storage.local.set({ [STORAGE_KEYS.UPDATES]: cachedUpdates });
+      return { updates: cachedUpdates };
     }
 
     case 'IMPORT_SETTINGS': {

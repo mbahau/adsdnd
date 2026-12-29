@@ -32,9 +32,14 @@
   - Custom blocked domains and custom CSS selectors.
   - Per-tab blocked counter badge & local-only debug log showing recently matched rules.
   - Full JSON **Export / Import** for backing up your settings and rules.
+- **Self-Updates & Remote Selector Sync (MV3-safe)**
+  - Daily (or manual **"Check for updates now"** in Options) static-only JSON check against `raw.githubusercontent.com/mbahau/adsdnd/main/` (`credentials: 'omit'`).
+  - Refreshes `youtube_config.json` and `cosmetic_selectors.json` live **without reinstalling**, with strict schema & CSS-selector sanitization (never downloads executable code).
+  - Detects newer extension releases and shows a clickable **Update available** banner in the Popup & Options page linking to GitHub Releases.
+  - Can be turned **OFF** anytime in Options for strict offline mode.
 - **Privacy First**
-  - Zero analytics, zero telemetry, zero external runtime network requests.
-  - Everything stays local in `chrome.storage`.
+  - Zero analytics, zero telemetry, zero browsing data sent anywhere.
+  - Everything stays local in extension storage.
 
 ---
 

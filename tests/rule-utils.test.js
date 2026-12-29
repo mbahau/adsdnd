@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import {
   buildDnrAllowRule,
   buildDnrBlockRule,
+  compareVersions,
   isHostnameAllowlisted,
   isValidCssSelector,
   mergeSettings,
   normalizeDomain,
   parseAbpDomainList,
   parseHostsList,
-  sanitizeDomainList
+  sanitizeCosmeticSelectors,
+  sanitizeDomainList,
+  sanitizeYouTubeConfig
 } from '../src/shared/rule-utils.js';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.js';
 
@@ -121,7 +124,45 @@ describe('sanitizeDomainList and mergeSettings', () => {
     assert.equal(merged.enabled, false);
     assert.equal(merged.rulesets.ads_basic, true);
     assert.equal(merged.rulesets.privacy_trackers, false);
+    assert.equal(merged.autoUpdateEnabled, true);
     assert.deepEqual(merged.allowlist, ['example.com']);
     assert.deepEqual(merged.customSelectors['example.com'], ['.banner']);
+  });
+});
+
+describe('self-update helpers', () => {
+  it('compares semantic versions accurately', () => {
+    assert.equal(compareVersions('1.3.0', '1.2.9'), 1);
+    assert.equal(compareVersions('v1.2.0', '1.2.0'), 0);
+    assert.equal(compareVersions('1.1.5', '1.2.0'), -1);
+    assert.equal(compareVersions('2.0', '1.9.9'), 1);
+  });
+
+  it('sanitizes remote cosmetic selectors and drops unsafe tokens', () => {
+    const cleaned = sanitizeCosmeticSelectors([
+      '.ad-slot',
+      '.ad-slot',
+      '.card > .promo',
+      'div { background: url(evil) }',
+      '<script>',
+      ''
+    ]);
+    assert.deepEqual(cleaned, ['.ad-slot', '.card > .promo']);
+    assert.equal(sanitizeCosmeticSelectors('not-an-array'), null);
+  });
+
+  it('sanitizes remote YouTube config and clamps playback rate', () => {
+    const cleaned = sanitizeYouTubeConfig({
+      skipButtonSelectors: ['.ytp-skip-ad-button', 'bad { }'],
+      adShowingClasses: ['ad-showing', 'bad class!'],
+      fastForwardPlaybackRate: 99,
+      evilKey: 'ignored'
+    });
+    assert.deepEqual(cleaned, {
+      skipButtonSelectors: ['.ytp-skip-ad-button'],
+      adShowingClasses: ['ad-showing'],
+      fastForwardPlaybackRate: 16
+    });
+    assert.equal(sanitizeYouTubeConfig([]), null);
   });
 });

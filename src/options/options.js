@@ -24,10 +24,16 @@ const els = {
   selectorList: document.getElementById('selectorList'),
   exportBtn: document.getElementById('exportBtn'),
   importInput: document.getElementById('importInput'),
-  resetStatsBtn: document.getElementById('resetStatsBtn')
+  resetStatsBtn: document.getElementById('resetStatsBtn'),
+  autoUpdateEnabled: document.getElementById('autoUpdateEnabled'),
+  updateStatus: document.getElementById('updateStatus'),
+  checkUpdatesBtn: document.getElementById('checkUpdatesBtn'),
+  clearRemoteBtn: document.getElementById('clearRemoteBtn'),
+  downloadUpdateLink: document.getElementById('downloadUpdateLink')
 };
 
 let settings = null;
+let updates = null;
 let toastTimer = null;
 
 function notify(text, isError = false) {
@@ -117,6 +123,31 @@ function renderSelectorList(customSelectors) {
   }
 }
 
+function renderUpdates() {
+  if (!updates) return;
+  if (updates.lastError) {
+    els.updateStatus.textContent = `Last check failed: ${updates.lastError}`;
+    els.downloadUpdateLink.classList.add('hidden');
+    return;
+  }
+  if (!updates.lastCheckedAt) {
+    els.updateStatus.textContent = `Current version v${updates.currentVersion || '—'} • Not checked yet.`;
+    els.downloadUpdateLink.classList.add('hidden');
+    return;
+  }
+  const when = new Date(updates.lastCheckedAt).toLocaleString();
+  const ytTag = updates.remoteYouTubeConfigVersion ? ` • YT rules v${updates.remoteYouTubeConfigVersion}` : '';
+  const cosTag = updates.remoteCosmeticVersion ? ` • Cosmetic v${updates.remoteCosmeticVersion}` : '';
+  if (updates.updateAvailable && updates.latestVersion) {
+    els.updateStatus.textContent = `Update available: v${updates.latestVersion} (installed v${updates.currentVersion}) • Checked ${when}${ytTag}${cosTag}`;
+    if (updates.releasesUrl) els.downloadUpdateLink.href = updates.releasesUrl;
+    els.downloadUpdateLink.classList.remove('hidden');
+  } else {
+    els.updateStatus.textContent = `Up to date (v${updates.currentVersion}) • Checked ${when}${ytTag}${cosTag}`;
+    els.downloadUpdateLink.classList.add('hidden');
+  }
+}
+
 function render() {
   if (!settings) return;
   els.rsAdsBasic.checked = settings.rulesets.ads_basic !== false;
@@ -126,6 +157,9 @@ function render() {
   els.youtubeEnabled.checked = Boolean(settings.youtubeEnabled);
   els.youtubeFastForward.checked = Boolean(settings.youtubeFastForward);
   els.youtubeHideAnnotations.checked = Boolean(settings.youtubeHideAnnotations);
+  els.autoUpdateEnabled.checked = Boolean(settings.autoUpdateEnabled);
+
+  renderUpdates();
 
   els.ytOverride.value = settings.youtubeConfigOverride
     ? JSON.stringify(settings.youtubeConfigOverride, null, 2)
@@ -169,6 +203,7 @@ async function load() {
   try {
     const res = await send({ type: 'GET_STATE' });
     settings = res.settings;
+    updates = res.updates || null;
     render();
   } catch (err) {
     notify(err.message, true);
@@ -182,6 +217,41 @@ els.rsYouTube.addEventListener('change', () => update({ rulesets: { youtube_rule
 els.youtubeEnabled.addEventListener('change', () => update({ youtubeEnabled: els.youtubeEnabled.checked }));
 els.youtubeFastForward.addEventListener('change', () => update({ youtubeFastForward: els.youtubeFastForward.checked }));
 els.youtubeHideAnnotations.addEventListener('change', () => update({ youtubeHideAnnotations: els.youtubeHideAnnotations.checked }));
+els.autoUpdateEnabled.addEventListener('change', () => update({ autoUpdateEnabled: els.autoUpdateEnabled.checked }));
+
+els.checkUpdatesBtn.addEventListener('click', async () => {
+  els.checkUpdatesBtn.disabled = true;
+  els.checkUpdatesBtn.textContent = 'Checking…';
+  try {
+    const res = await send({ type: 'CHECK_UPDATES' });
+    updates = res.updates;
+    renderUpdates();
+    if (updates?.lastError) {
+      notify(updates.lastError, true);
+    } else if (updates?.updateAvailable) {
+      notify(`New version v${updates.latestVersion} available`);
+    } else {
+      notify('Rules & selectors synced');
+    }
+  } catch (err) {
+    notify(err.message, true);
+  } finally {
+    els.checkUpdatesBtn.disabled = false;
+    els.checkUpdatesBtn.textContent = 'Check for updates now';
+  }
+});
+
+els.clearRemoteBtn.addEventListener('click', async () => {
+  try {
+    await send({ type: 'CLEAR_REMOTE_UPDATES' });
+    const res = await send({ type: 'GET_STATE' });
+    updates = res.updates;
+    renderUpdates();
+    notify('Reverted to bundled selectors');
+  } catch (err) {
+    notify(err.message, true);
+  }
+});
 
 els.saveYtOverrideBtn.addEventListener('click', async () => {
   const raw = els.ytOverride.value.trim();

@@ -16,6 +16,7 @@ const els = {
   debugPanel: document.getElementById('debugPanel'),
   debugList: document.getElementById('debugList'),
   clearDebugBtn: document.getElementById('clearDebugBtn'),
+  updateBanner: document.getElementById('updateBanner'),
   errorBanner: document.getElementById('errorBanner')
 };
 
@@ -41,7 +42,7 @@ async function send(message) {
 
 function render(state) {
   currentState = state;
-  const { settings, stats, activeTab, debugLog } = state;
+  const { settings, stats, updates, activeTab, debugLog } = state;
 
   els.globalToggle.classList.toggle('active', settings.enabled);
 
@@ -77,6 +78,14 @@ function render(state) {
   els.youtubeToggle.checked = Boolean(settings.youtubeEnabled);
   els.cosmeticToggle.checked = Boolean(settings.cosmeticEnabled);
   els.debugToggle.checked = Boolean(settings.debugMode);
+
+  if (updates?.updateAvailable && updates?.latestVersion) {
+    els.updateBanner.textContent = `Update available: v${updates.latestVersion} (current v${updates.currentVersion}) →`;
+    if (updates.releasesUrl) els.updateBanner.href = updates.releasesUrl;
+    els.updateBanner.classList.remove('hidden');
+  } else {
+    els.updateBanner.classList.add('hidden');
+  }
 
   if (settings.debugMode) {
     els.debugPanel.classList.remove('hidden');

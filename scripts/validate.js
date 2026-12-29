@@ -249,6 +249,16 @@ function validateSyncContracts(manifest) {
       }
     }
   }
+  const updatesKeyMatch = defaultsJs.match(/UPDATES:\s*'([^']+)'/);
+  const updatesKey = updatesKeyMatch?.[1];
+  if (updatesKey) {
+    for (const [file, text] of [['src/content/cosmetic.js', cosmeticJs], ['src/content/youtube.js', youtubeJs]]) {
+      const m = text.match(/UPDATES_KEY\s*=\s*'([^']+)'/);
+      if (!m || m[1] !== updatesKey) {
+        fail(`Updates key drift: ${file} (${m?.[1] || 'missing'}) !== defaults.js (${updatesKey})`);
+      }
+    }
+  }
 
   // 5. YouTube MAIN <-> isolated world contract sync
   for (const token of ['data-adsdnd-yt', 'adsdnd-yt-main', 'AD_PAYLOAD_STRIPPED']) {

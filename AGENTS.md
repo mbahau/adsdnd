@@ -16,7 +16,7 @@ It was built to replace running multiple overlapping ad blockers with **one mini
 4. **Low-maintenance separation of concerns:** the extension **engine** (`src/`) is decoupled from **filter rules & YouTube DOM selectors** (`rules/`), refreshed automatically by CI.
 
 - **Repository:** `https://github.com/mbahau/adsdnd` (public, default branch: `main`)
-- **Current version:** `1.2.0`
+- **Current version:** `1.3.0`
 - **Runtime:** Cross-browser Manifest V3 (`dist/chromium/` for Chromium 111+ / Edge / Chrome / Brave / Arc / Opera / Vivaldi / Chromium AI browsers; `dist/firefox/` for Firefox 128+ / Zen / LibreWolf / Floorp / Waterfox; Safari convertible via Xcode).
 - **Tooling runtime:** Node.js `>=18` with **zero npm dependencies**
 
@@ -25,7 +25,7 @@ It was built to replace running multiple overlapping ad blockers with **one mini
 ## 2. Hard Constraints (Non-Negotiables)
 
 - **Clean-room only:** Never copy proprietary source code, branding, assets, or premium-bypass logic from commercial extensions.
-- **Zero telemetry & zero runtime remote fetches:** No analytics, tracking, or external network calls from the extension at runtime. Community filter lists are fetched at **build/CI time** only via `scripts/update-rules.js`.
+- **Zero telemetry & static-only self-updates:** No analytics, tracking, or browsing data sent anywhere. The optional update checker (`autoUpdateEnabled`, toggleable in Options) fetches only public static JSON (`manifest.json`, `rules/youtube_config.json`, `rules/cosmetic_selectors.json`) with `credentials: 'omit'` and strict sanitization — never executable code. Community DNR filter lists are compiled at **build/CI time** only via `scripts/update-rules.js`.
 - **Zero npm runtime dependencies:** Keep `src/`, `scripts/`, and `tests/` dependency-free (Node built-ins only).
 - **Strict MV3 CSP & safe DOM:** No inline scripts, no `eval`, no `innerHTML` with untrusted values. Use `textContent` / `createElement`.
 - **License boundary:**
@@ -81,6 +81,7 @@ It was built to replace running multiple overlapping ad blockers with **one mini
 - Stored locally in `chrome.storage.local` under:
   - `adsdnd_settings` (always normalized through `mergeSettings(DEFAULT_SETTINGS, raw)`)
   - `adsdnd_stats` (`{ totalBlocked, youtubeAdsSkipped }`)
+  - `adsdnd_updates` (`{ lastCheckedAt, lastError, latestVersion, updateAvailable, remoteYouTubeConfig, remoteCosmeticSelectors }`)
 - Content scripts (`cosmetic.js`, `youtube.js`) are self-contained and read `adsdnd_settings` directly (they cannot use static ES `import`). Keep key names synchronized with `src/shared/defaults.js`.
 
 ### Two-Layer YouTube Ad Pipeline
@@ -92,7 +93,7 @@ It was built to replace running multiple overlapping ad blockers with **one mini
    - Listens for `MAIN`-world `postMessage` strictly checking `event.source === window && event.origin === location.origin`.
 
 ### Service Worker Message Bus (`chrome.runtime.onMessage`)
-Supported `message.type` values: `GET_STATE`, `UPDATE_SETTINGS`, `TOGGLE_ALLOWLIST`, `ADD_CUSTOM_SELECTOR`, `START_PICKER`, `REPORT_YOUTUBE_AD`, `CLEAR_DEBUG_LOG`, `RESET_STATS`, `IMPORT_SETTINGS`. All handlers return `{ ok: true, ... }` or `{ ok: false, error }`.
+Supported `message.type` values: `GET_STATE`, `UPDATE_SETTINGS`, `TOGGLE_ALLOWLIST`, `ADD_CUSTOM_SELECTOR`, `START_PICKER`, `REPORT_YOUTUBE_AD`, `CLEAR_DEBUG_LOG`, `RESET_STATS`, `CHECK_UPDATES`, `CLEAR_REMOTE_UPDATES`, `IMPORT_SETTINGS`. All handlers return `{ ok: true, ... }` or `{ ok: false, error }`.
 
 ### CSS Selector Safety Contract
 `isValidCssSelector` (in `rule-utils.js`, mirrored in `cosmetic.js` and `youtube.js`) must:
@@ -137,7 +138,7 @@ Whenever you modify one entity below, **update all connected files in the same c
 | **Extension version** | `manifest.json`, `package.json`, `src/options/options.html`, `AGENTS.md`, `CHANGELOG.md` | Yes |
 | **Static ruleset ID / add or remove ruleset** | `manifest.json`, `src/shared/defaults.js` (`ALL_RULESET_IDS`, `DEFAULT_SETTINGS.rulesets`), `src/options/options.{html,js}`, `rules/sources.json` (if compiled), `rules/README.md`, `README.md`, `AGENTS.md` | Yes (IDs & attribution) |
 | **Upstream filter list source** | `rules/sources.json`, `rules/README.md` (license & attribution), `README.md`, re-run `node scripts/update-rules.js --strict` | Yes (attribution) |
-| **Storage key (`adsdnd_settings` / `adsdnd_stats`)** | `src/shared/defaults.js`, `src/content/cosmetic.js`, `src/content/youtube.js`, `AGENTS.md` | Yes (`SETTINGS` key) |
+| **Storage key (`adsdnd_settings` / `adsdnd_stats` / `adsdnd_updates`)** | `src/shared/defaults.js`, `src/content/cosmetic.js`, `src/content/youtube.js`, `scripts/validate.js`, `AGENTS.md` | Yes (`SETTINGS` & `UPDATES` keys) |
 | **Setting / user toggle** | `src/shared/defaults.js`, `mergeSettings()` in `src/shared/rule-utils.js`, `src/popup/*` and/or `src/options/*`, `tests/rule-utils.test.js`, `README.md` (if user-facing) | Partial (unit tests) |
 | **YouTube IPC (`data-adsdnd-yt`, `postMessage`)** | `src/content/youtube-blocker.js`, `src/content/youtube.js`, `AGENTS.md` | Yes (IPC tokens) |
 | **YouTube DOM selectors / config schema** | `rules/youtube_config.json`, `FALLBACK_CONFIG` in `src/content/youtube.js` (if core key added), `CHANGELOG.md` | JSON syntax |
