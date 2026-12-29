@@ -1,0 +1,32 @@
+{
+  "ads_basic": {
+    "description": "General web ad domains compiled from EasyList and Peter Lowe's Ad Servers list.",
+    "maxRules": 12000,
+    "sources": [
+      {
+        "name": "Peter Lowe's Ad and tracking server list",
+        "url": "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=plain&showintro=0&mimetype=plaintext",
+        "format": "hosts",
+        "license": "Free to use with attribution"
+      },
+      {
+        "name": "EasyList",
+        "url": "https://easylist.to/easylist/easylist.txt",
+        "format": "abp",
+        "license": "GPL-3.0 / CC BY-SA 3.0"
+      }
+    ]
+  },
+  "privacy_trackers": {
+    "description": "Third-party tracker and analytics domains compiled from EasyPrivacy.",
+    "maxRules": 10000,
+    "sources": [
+      {
+        "name": "EasyPrivacy",
+        "url": "https://easylist.to/easylist/easyprivacy.txt",
+        "format": "abp",
+        "license": "GPL-3.0 / CC BY-SA 3.0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanShield Options</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div class="brand">
+        <img src="../../icons/icon48.png" alt="CleanShield" class="logo" />
+        <div>
+          <h1>CleanShield Settings</h1>
+          <p class="muted">Zero-telemetry, open-source Manifest V3 ad &amp; YouTube blocker.</p>
+        </div>
+      </div>
+      <span id="toast" class="toast hidden">Saved</span>
+    </header>
+
+    <section class="card">
+      <h2>Filter Rulesets</h2>
+      <p class="hint">Compiled from community filter lists into static MV3 <code>declarativeNetRequest</code> rules.</p>
+      <label class="row">
+        <div>
+          <strong>General Ads (<code>ads_basic</code>)</strong>
+          <span class="sub">Peter Lowe's Ad Servers + EasyList domain rules</span>
+        </div>
+        <input type="checkbox" id="rsAdsBasic" />
+      </label>
+      <label class="row">
+        <div>
+          <strong>Privacy &amp; Trackers (<code>privacy_trackers</code>)</strong>
+          <span class="sub">EasyPrivacy third-party tracker &amp; analytics domains</span>
+        </div>
+        <input type="checkbox" id="rsPrivacy" />
+      </label>
+      <label class="row">
+        <div>
+          <strong>YouTube Endpoints (<code>youtube_rules</code>)</strong>
+          <span class="sub">Curated YouTube ad &amp; ad-telemetry network endpoints</span>
+        </div>
+        <input type="checkbox" id="rsYouTube" />
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>YouTube Ad Handler</h2>
+      <label class="row">
+        <div>
+          <strong>Enable YouTube handler</strong>
+          <span class="sub">Auto-skip video ads and hide banners, overlays, and feed promos</span>
+        </div>
+        <input type="checkbox" id="youtubeEnabled" />
+      </label>
+      <label class="row">
+        <div>
+          <strong>Fast-forward &amp; mute unskippable ads</strong>
+          <span class="sub">Temporarily speeds up unskippable ads and restores your mute/speed afterward</span>
+        </div>
+        <input type="checkbox" id="youtubeFastForward" />
+      </label>
+      <label class="row">
+        <div>
+          <strong>Hide in-video cards &amp; annotations</strong>
+          <span class="sub">Hides end-screen cards and teaser overlays during playback</span>
+        </div>
+        <input type="checkbox" id="youtubeHideAnnotations" />
+      </label>
+      <div class="field-block">
+        <label for="ytOverride"><strong>Selector Config Override (optional JSON)</strong></label>
+        <p class="hint">Override keys in <code>rules/youtube_config.json</code> locally without editing extension files when YouTube changes its markup.</p>
+        <textarea id="ytOverride" rows="6" placeholder='{"skipButtonSelectors": [".ytp-skip-ad-button"]}'></textarea>
+        <div class="btn-row">
+          <button id="saveYtOverrideBtn" class="btn btn-primary" type="button">Save override</button>
+          <button id="clearYtOverrideBtn" class="btn btn-ghost" type="button">Reset to default</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Allowlisted Sites</h2>
+      <p class="hint">Protection (network, cosmetic, and YouTube handler) is paused on these domains and their subdomains.</p>
+      <div class="inline-form">
+        <input id="allowlistInput" type="text" placeholder="example.com" />
+        <button id="addAllowlistBtn" class="btn btn-primary" type="button">Add site</button>
+      </div>
+      <ul id="allowlistList" class="chip-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Custom Blocked Domains</h2>
+      <p class="hint">Additional domains blocked dynamically via <code>declarativeNetRequest</code>.</p>
+      <div class="inline-form">
+        <input id="customDomainInput" type="text" placeholder="ads.example.com" />
+        <button id="addCustomDomainBtn" class="btn btn-primary" type="button">Block domain</button>
+      </div>
+      <ul id="customDomainList" class="chip-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Custom Hidden Elements (CSS Selectors)</h2>
+      <p class="hint">Elements hidden via the element picker or added manually.</p>
+      <div class="inline-form triple">
+        <input id="selectorHostInput" type="text" placeholder="example.com" />
+        <input id="selectorCssInput" type="text" placeholder=".promo-banner" />
+        <button id="addSelectorBtn" class="btn btn-primary" type="button">Add selector</button>
+      </div>
+      <ul id="selectorList" class="selector-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Backup, Restore &amp; Maintenance</h2>
+      <p class="hint">Export or import all settings, allowlists, and custom rules as JSON. All data stays local.</p>
+      <div class="btn-row wrap">
+        <button id="exportBtn" class="btn btn-secondary" type="button">Export JSON</button>
+        <label class="btn btn-secondary file-label">
+          Import JSON
+          <input id="importInput" type="file" accept="application/json" hidden />
+        </label>
+        <button id="resetStatsBtn" class="btn btn-ghost" type="button">Reset counters</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>CleanShield v1.0.0 — MIT License</span>
+      <a href="https://github.com/mbahau/cleanshield" target="_blank" rel="noreferrer">GitHub Repository</a>
+    </footer>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

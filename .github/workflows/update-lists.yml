@@ -1,0 +1,41 @@
+name: Update Community Filter Lists
+
+on:
+  schedule:
+    # Weekly every Sunday at 04:00 UTC
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and compile community filter lists
+        run: npm run build:rules
+      - name: Validate compiled rulesets
+        run: npm run validate
+      - name: Run unit tests
+        run: npm test
+      - name: Create Pull Request if rules changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: 'chore(rules): update community filter lists'
+          title: 'chore(rules): automated community filter list update'
+          body: |
+            Automated weekly refresh of `rules/ads_basic.json` and `rules/privacy_trackers.json`
+            from upstream community lists defined in `rules/sources.json`.
+
+            Validated with `npm run validate` and `npm test`.
+          branch: chore/update-filter-lists
+          delete-branch: true
+          add-paths: |
+            rules/ads_basic.json
+            rules/privacy_trackers.json

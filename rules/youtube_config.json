@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-29",
+  "description": "Updatable DOM selectors for YouTube ad skipping and cosmetic hiding. Edit this file or override it in Options when YouTube changes its markup.",
+  "playerSelectors": [
+    "#movie_player",
+    ".html5-video-player"
+  ],
+  "adShowingClasses": [
+    "ad-showing",
+    "ad-interrupting"
+  ],
+  "skipButtonSelectors": [
+    ".ytp-skip-ad-button",
+    ".ytp-ad-skip-button",
+    ".ytp-ad-skip-button-modern",
+    ".ytp-ad-skip-button-slot button",
+    "button.ytp-skip-ad-button",
+    ".videoAdUiSkipButton"
+  ],
+  "overlayCloseSelectors": [
+    ".ytp-ad-overlay-close-button"
+  ],
+  "hideSelectors": [
+    "ytd-ad-slot-renderer",
+    "ytd-in-feed-ad-layout-renderer",
+    "ytd-promoted-sparkles-web-renderer",
+    "ytd-promoted-video-renderer",
+    "ytd-display-ad-renderer",
+    "ytd-companion-slot-renderer",
+    "ytd-banner-promo-renderer",
+    "ytd-statement-banner-renderer",
+    "ytd-video-masthead-ad-v3-renderer",
+    "ytd-primetime-promo-renderer",
+    "ytd-rich-item-renderer:has(ytd-ad-slot-renderer)",
+    "ytd-rich-section-renderer:has(ytd-statement-banner-renderer)",
+    "ytd-engagement-panel-section-list-renderer[target-id='engagement-panel-ads']",
+    "ytm-promoted-sparkles-web-renderer",
+    "ytm-companion-slot-renderer",
+    "ytm-promoted-video-renderer",
+    "#masthead-ad",
+    "#player-ads",
+    "#panels ytd-ads-engagement-panel-content-renderer",
+    ".ytp-ad-overlay-container",
+    ".ytp-ad-image-overlay",
+    ".ytp-ad-text-overlay",
+    ".ytp-ad-module .ytp-ad-player-overlay-flyout-cta",
+    ".ytd-merch-shelf-renderer",
+    ".ytd-action-companion-ad-renderer",
+    ".ytd-watch-next-secondary-results-renderer ytd-ad-slot-renderer",
+    "tp-yt-paper-dialog:has(yt-mealbar-promo-renderer)"
+  ],
+  "annotationSelectors": [
+    ".ytp-cards-teaser",
+    ".ytp-ce-element",
+    ".annotation"
+  ],
+  "fastForwardPlaybackRate": 16
+}

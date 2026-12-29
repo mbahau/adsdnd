@@ -1,0 +1,138 @@
+# CleanShield — Ad & YouTube Blocker
+
+[![CI](https://github.com/mbahau/cleanshield/actions/workflows/ci.yml/badge.svg)](https://github.com/mbahau/cleanshield/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-green.svg)](manifest.json)
+
+**CleanShield** is a lightweight, zero-telemetry, clean-room **Manifest V3** browser extension for **Microsoft Edge** and **Google Chrome** that unifies:
+
+1. **General web ad & tracker blocking** driven by community-maintained filter lists (*Peter Lowe's Ad Servers*, *EasyList*, *EasyPrivacy*).
+2. **YouTube-specific ad handling** (auto-skip skippable video ads, mute & fast-forward unskippable ads, hide banner/companion/overlay/feed ads, optional annotation hiding).
+3. **Interactive element picker** (click any distracting element on a page to hide it permanently).
+4. **Maintainable architecture** that separates the extension **engine** from updatable **rules & YouTube DOM selectors** — automated by a weekly GitHub Action.
+
+---
+
+## Features
+
+- **Network-level ad & tracker blocking (`declarativeNetRequest`)**
+  - Three independent static rulesets you can toggle on/off: `ads_basic`, `privacy_trackers`, and `youtube_rules`.
+  - Runs natively inside the browser engine with minimal CPU and memory overhead.
+- **YouTube Ad Handler (config-driven)**
+  - Auto-clicks skip buttons on skippable ads.
+  - Mutes and fast-forwards unskippable video ads (restoring your original mute state and playback speed afterward).
+  - Hides masthead banners, feed ad cards, overlay banners, companion slots, and promoted slots.
+  - Optional toggle to hide in-video cards/annotations.
+  - Selectors live in [`rules/youtube_config.json`](rules/youtube_config.json) (and can be overridden in Options) so YouTube markup changes can be fixed without rewriting JavaScript.
+- **Generic cosmetic filtering & Click-to-Remove picker**
+  - Collapses leftover blank ad containers across websites.
+  - Click any element directly on a page (`Esc` to cancel) to generate a reusable per-site CSS selector and persist it locally.
+- **Controls, Allowlist & Debugging**
+  - Global pause/resume toggle and per-site allowlist (pauses both network blocking and cosmetic/YouTube scripts on that site).
+  - Custom blocked domains and custom CSS selectors.
+  - Per-tab blocked counter badge & local-only debug log showing recently matched rules.
+  - Full JSON **Export / Import** for backing up your settings and rules.
+- **Privacy First**
+  - Zero analytics, zero telemetry, zero external runtime network requests.
+  - Everything stays local in `chrome.storage`.
+
+---
+
+## Install (Edge / Chrome / Brave / Arc)
+
+### Load Unpacked (Developer Mode)
+
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/mbahau/cleanshield.git
+   ```
+2. Open your browser's extensions page:
+   - **Edge:** `edge://extensions`
+   - **Chrome:** `chrome://extensions`
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the `cleanshield` folder.
+
+> **Note on `declarativeNetRequestFeedback`:** This permission is used strictly to power the local per-tab blocked-ad badge counter and the optional Debug Log inside the popup. No browsing data ever leaves your device.
+
+---
+
+## Maintenance Model (Engine vs. Rules)
+
+Ad blockers break mostly because ad domains or page selectors change — not because the core engine breaks. CleanShield is designed to keep maintenance low:
+
+| What changed? | Where to fix it |
+| --- | --- |
+| New ad/tracker domains on the web | Automatically refreshed weekly by [`.github/workflows/update-lists.yml`](.github/workflows/update-lists.yml) or manually via `npm run build:rules` |
+| YouTube changed its skip button or ad slot class | Update [`rules/youtube_config.json`](rules/youtube_config.json) (or test live in **Options → YouTube Selector Config**) |
+| A site breaks because of a blocked request | Pause CleanShield on that site from the popup and open a [Broken Site issue](.github/ISSUE_TEMPLATE/broken_site.md) |
+| An ad slipped through on a specific site | Use **Pick & Hide Element** in the popup or open a [Missed Ad issue](.github/ISSUE_TEMPLATE/missed_ad.md) |
+
+---
+
+## Project Structure
+
+```text
+cleanshield/
+├── manifest.json                 # Manifest V3 configuration (Edge & Chrome)
+├── icons/                        # Generated PNG icons (16, 32, 48, 128)
+├── rules/
+│   ├── sources.json              # Upstream community filter list definitions
+│   ├── ads_basic.json            # Compiled DNR static ruleset (ads)
+│   ├── privacy_trackers.json     # Compiled DNR static ruleset (trackers)
+│   ├── youtube_rules.json        # Curated DNR static ruleset (YouTube endpoints)
+│   ├── cosmetic_selectors.json   # Shared generic ad-hiding CSS selectors
+│   └── youtube_config.json       # Updatable YouTube DOM selector config
+├── src/
+│   ├── shared/                   # Defaults & rule normalization utilities
+│   ├── background/               # MV3 service worker (DNR, allowlist, badge, debug log)
+│   ├── content/                  # Cosmetic filter, YouTube handler, element picker
+│   ├── popup/                    # Toolbar popup UI
+│   └── options/                  # Full settings, rules, and backup/restore page
+├── scripts/
+│   ├── generate-icons.js         # Zero-dependency PNG icon generator
+│   ├── update-rules.js           # Community filter-list fetcher & DNR compiler
+│   └── validate.js               # Manifest, JSON, JS syntax, and MV3 limits validator
+└── tests/
+    └── rule-utils.test.js        # Built-in node:test unit tests
+```
+
+---
+
+## Development
+
+Requires **Node.js 18+** (zero npm runtime dependencies).
+
+```bash
+# Regenerate shield icons
+npm run build:icons
+
+# Fetch latest community filter lists and rebuild DNR JSON rulesets
+npm run build:rules
+
+# Validate manifest, rulesets, and JS syntax
+npm run validate
+
+# Run unit tests
+npm test
+```
+
+---
+
+## Licensing & Attribution
+
+- **CleanShield source code** (everything outside compiled third-party filter lists): licensed under the **[MIT License](LICENSE)**.
+- **Community filter lists** compiled into `rules/ads_basic.json` and `rules/privacy_trackers.json` are sourced from third-party maintainers and remain under their respective licenses (see [`rules/README.md`](rules/README.md)):
+  - **EasyList & EasyPrivacy** — dual-licensed under **GPL-3.0** and **CC BY-SA 3.0** (https://easylist.to/)
+  - **Peter Lowe's Ad and tracking server list** — free to use with attribution (https://pgl.yoyo.org/adservers/)
+
+CleanShield is a **clean-room implementation** written from scratch. It contains no proprietary code, branding, or premium-bypass logic from any commercial ad blocker.
+
+---
+
+## Contributing
+
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on submitting bug reports, selector fixes, and pull requests.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report security issues and review CleanShield's privacy guarantees.
