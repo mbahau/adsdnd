@@ -188,6 +188,7 @@ function validateSyncContracts(manifest) {
   const optionsHtml = readText('src/options/options.html') || '';
   const agentsMd = readText('AGENTS.md') || '';
   const changelogMd = readText('CHANGELOG.md') || '';
+  const readmeMd = readText('README.md') || '';
   const defaultsJs = readText('src/shared/defaults.js') || '';
   const cosmeticJs = readText('src/content/cosmetic.js') || '';
   const youtubeJs = readText('src/content/youtube.js') || '';
@@ -212,6 +213,10 @@ function validateSyncContracts(manifest) {
     const changelogMatch = changelogMd.match(/^##\s*\[([\d.]+)\]/m);
     if (!changelogMatch || changelogMatch[1] !== version) {
       fail(`Version drift: CHANGELOG.md latest entry (${changelogMatch?.[1] || 'missing'}) !== manifest.json (${version})`);
+    }
+    const readmeMatch = readmeMd.match(/version-([\d.]+)-emerald/);
+    if (!readmeMatch || readmeMatch[1] !== version) {
+      fail(`Version drift: README.md badge (${readmeMatch?.[1] || 'missing'}) !== manifest.json (${version})`);
     }
   }
 

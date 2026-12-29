@@ -135,7 +135,7 @@ Whenever you modify one entity below, **update all connected files in the same c
 
 | If you change… | Also update… | Enforced by `validate.js`? |
 | --- | --- | --- |
-| **Extension version** | `manifest.json`, `package.json`, `src/options/options.html`, `AGENTS.md`, `CHANGELOG.md` | Yes |
+| **Extension version** | `manifest.json`, `package.json`, `src/options/options.html`, `README.md` (badge), `AGENTS.md`, `CHANGELOG.md` | Yes |
 | **Static ruleset ID / add or remove ruleset** | `manifest.json`, `src/shared/defaults.js` (`ALL_RULESET_IDS`, `DEFAULT_SETTINGS.rulesets`), `src/options/options.{html,js}`, `rules/sources.json` (if compiled), `rules/README.md`, `README.md`, `AGENTS.md` | Yes (IDs & attribution) |
 | **Upstream filter list source** | `rules/sources.json`, `rules/README.md` (license & attribution), `README.md`, re-run `node scripts/update-rules.js --strict` | Yes (attribution) |
 | **Storage key (`adsdnd_settings` / `adsdnd_stats` / `adsdnd_updates`)** | `src/shared/defaults.js`, `src/content/cosmetic.js`, `src/content/youtube.js`, `scripts/validate.js`, `AGENTS.md` | Yes (`SETTINGS` & `UPDATES` keys) |

@@ -1,42 +1,46 @@
 # AdsDND — Ads Do Not Disturb
 
 [![CI](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml/badge.svg)](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-1.3.0-emerald.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-green.svg)](manifest.json)
 
-**AdsDND** is a lightweight, zero-telemetry, clean-room **Manifest V3** browser extension for **Microsoft Edge** and **Google Chrome** that unifies:
+**AdsDND** is a lightweight, zero-telemetry, clean-room **Manifest V3** browser extension for **Microsoft Edge, Google Chrome, Mozilla Firefox 128+**, and compatible browsers that unifies:
 
 1. **General web ad & tracker blocking** driven by community-maintained filter lists (*Peter Lowe's Ad Servers*, *EasyList*, *EasyPrivacy*).
-2. **YouTube-specific ad handling** (auto-skip skippable video ads, mute & fast-forward unskippable ads, hide banner/companion/overlay/feed ads, optional annotation hiding).
+2. **Two-layer YouTube ad handling** (pre-playback `MAIN`-world payload stripping + isolated-world skipper, mute/fast-forward, and banner/overlay/card hiding).
 3. **Interactive element picker** (click any distracting element on a page to hide it permanently).
-4. **Maintainable architecture** that separates the extension **engine** from updatable **rules & YouTube DOM selectors** — automated by a weekly GitHub Action.
+4. **MV3-safe self-updates & remote selector sync** (refresh YouTube/cosmetic JSON selectors live and get release notifications without reinstalling).
+5. **Low-maintenance architecture** that separates the extension **engine** from updatable **rules & DOM selectors** — automated by GitHub Actions and cross-file drift validation.
 
 ---
 
 ## Features
 
 - **Network-level ad & tracker blocking (`declarativeNetRequest`)**
-  - Three independent static rulesets you can toggle on/off: `ads_basic`, `privacy_trackers`, and `youtube_rules`.
+  - Three independent static rulesets you can toggle on/off:
+    - `ads_basic` — **12,000** rules (prioritizing *Peter Lowe's Ad Servers* + *EasyList* root domains)
+    - `privacy_trackers` — **10,000** rules (*EasyPrivacy*)
+    - `youtube_rules` — **10** curated YouTube ad & telemetry endpoints
   - Runs natively inside the browser engine with minimal CPU and memory overhead.
-- **YouTube Ad Handler (config-driven)**
-  - Auto-clicks skip buttons on skippable ads.
-  - Mutes and fast-forwards unskippable video ads (restoring your original mute state and playback speed afterward).
-  - Hides masthead banners, feed ad cards, overlay banners, companion slots, and promoted slots.
-  - Optional toggle to hide in-video cards/annotations.
-  - Selectors live in [`rules/youtube_config.json`](rules/youtube_config.json) (and can be overridden in Options) so YouTube markup changes can be fixed without rewriting JavaScript.
+- **Two-Layer YouTube Ad Handler (config-driven)**
+  - **Layer 1 (`MAIN` world — `youtube-blocker.js`):** strips `adPlacements`, `playerAds`, `adSlots`, `adBreakHeartbeatParams`, and `adBreakParams` from `ytInitialPlayerResponse`, `JSON.parse`, and `Response.prototype.json` before ads play.
+  - **Layer 2 (isolated world — `youtube.js`):** detects ads via classic classes, 2025/2026 player overlay/badge selectors, and YouTube's yellow progress bar fallback; dispatches full pointer/mouse click events on skip buttons; mutes and fast-forwards unskippable video ads (restoring your original mute/speed on the exact `<video>` element); hides masthead banners, feed ad cards, overlays, promo cards, and optional annotations.
+  - Selectors live in [`rules/youtube_config.json`](rules/youtube_config.json), sync automatically when updated remotely, and can be manually overridden in **Options**.
 - **Generic cosmetic filtering & Click-to-Remove picker**
   - Collapses leftover blank ad containers across websites.
   - Click any element directly on a page (`Esc` to cancel) to generate a reusable per-site CSS selector and persist it locally.
 - **Controls, Allowlist & Debugging**
-  - Global pause/resume toggle and per-site allowlist (pauses both network blocking and cosmetic/YouTube scripts on that site).
+  - Global pause/resume toggle and per-site allowlist (pauses network blocking, cosmetic hiding, and both YouTube layers on that site).
   - Custom blocked domains and custom CSS selectors.
   - Per-tab blocked counter badge & local-only debug log showing recently matched rules.
   - Full JSON **Export / Import** for backing up your settings and rules.
 - **Self-Updates & Remote Selector Sync (MV3-safe)**
-  - Daily (or manual **"Check for updates now"** in Options) static-only JSON check against `raw.githubusercontent.com/mbahau/adsdnd/main/` (`credentials: 'omit'`).
-  - Refreshes `youtube_config.json` and `cosmetic_selectors.json` live **without reinstalling**, with strict schema & CSS-selector sanitization (never downloads executable code).
-  - Detects newer extension releases and shows a clickable **Update available** banner in the Popup & Options page linking to GitHub Releases.
-  - Can be turned **OFF** anytime in Options for strict offline mode.
+  - Daily (via `alarms`) or manual (**Check for updates now** in Options) static-only JSON check against `raw.githubusercontent.com/mbahau/adsdnd/main/` using `credentials: 'omit'` and `cache: 'no-store'`.
+  - Refreshes `youtube_config.json` and `cosmetic_selectors.json` live **without reinstalling**, with strict schema & CSS-selector sanitization (**never** downloads executable code).
+  - Precedence: **bundled defaults → remote synced selectors → your manual override**.
+  - Detects newer extension releases and displays a clickable **Update available** banner in the Popup & Options page linking to GitHub Releases.
+  - Toggle **Auto-check for updates** off anytime in Options for strict offline mode.
 - **Privacy First**
   - Zero analytics, zero telemetry, zero browsing data sent anywhere.
   - Everything stays local in extension storage.
@@ -47,9 +51,9 @@
 
 | Browser | Package | Status |
 | --- | --- | --- |
-| **Microsoft Edge** | `dist/chromium/` (or repo root) | Supported & tested |
-| **Google Chrome** | `dist/chromium/` (or repo root) | Supported & tested |
-| **Mozilla Firefox 128+** | `dist/firefox/` | Supported & tested |
+| **Microsoft Edge** | `dist/chromium/` (or repo root) | Supported & tested (`159`) |
+| **Google Chrome** | `dist/chromium/` (or repo root) | Supported & tested (`159`) |
+| **Mozilla Firefox 128+** | `dist/firefox/` | Supported & tested (`162`) |
 | **Brave / Arc / Opera / Vivaldi** | `dist/chromium/` | Compatible (Chromium MV3) |
 | **Zen / LibreWolf / Floorp / Waterfox** | `dist/firefox/` | Compatible (Gecko MV3 128+) |
 | **Safari 16.4+ (macOS / iOS)** | Convert `dist/chromium/` via `xcrun safari-web-extension-converter` | Convertible (not CI-tested on Windows/Linux) |
@@ -57,19 +61,26 @@
 
 ---
 
-## Build & Install
+## Quick Start (Build & Install)
 
-### 1. Build browser packages (optional for Edge/Chrome, required for Firefox)
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/mbahau/adsdnd.git
+cd adsdnd
+```
+
+### 2. Build browser packages *(optional for Edge/Chrome, required for Firefox)*
 
 ```bash
 node scripts/build.js
 ```
 
 Outputs:
-- `dist/chromium/` — Edge, Chrome, Brave, Arc, Opera, Vivaldi, Chromium-based AI browsers
-- `dist/firefox/` — Firefox 128+ and Gecko-based forks (`background.scripts` + `browser_specific_settings.gecko` + `data_collection_permissions: { required: ["none"] }`)
+- `dist/chromium/` — Edge, Chrome, Brave, Arc, Opera, Vivaldi, and Chromium-based AI browsers (`minimum_chrome_version: "111"`)
+- `dist/firefox/` — Firefox 128+ and Gecko-based forks (`background.scripts`, `browser_specific_settings.gecko`, `strict_min_version: "128.0"`, `data_collection_permissions: { required: ["none"] }`)
 
-### 2. Load Unpacked
+### 3. Load Unpacked
 
 **Edge / Chrome / Brave / Arc / Opera / Vivaldi / Chromium AI Browsers:**
 1. Open `edge://extensions` or `chrome://extensions`.
@@ -81,20 +92,23 @@ Outputs:
 2. Click **Load Temporary Add-on…**.
 3. Select `dist/firefox/manifest.json`.
 
-> **Note on `declarativeNetRequestFeedback`:** This permission is used strictly to power the local per-tab blocked-ad badge counter and the optional Debug Log inside the popup. No browsing data ever leaves your device.
+> **Tip after updating:** Reload the extension on `edge://extensions` / `chrome://extensions` **and** refresh open YouTube tabs so the `MAIN`-world script re-attaches cleanly.
+>
+> **Note on `declarativeNetRequestFeedback`:** Used strictly to power the local per-tab blocked-ad badge counter and the optional Debug Log inside the popup. No browsing data ever leaves your device.
 
 ---
 
 ## Maintenance Model (Engine vs. Rules)
 
-Ad blockers break mostly because ad domains or page selectors change — not because the core engine breaks. AdsDND is designed to keep maintenance low:
+Ad blockers break mostly because ad domains or page selectors change — not because the core engine breaks. AdsDND keeps maintenance low:
 
 | What changed? | Where to fix it |
 | --- | --- |
-| New ad/tracker domains on the web | Automatically refreshed weekly by [`.github/workflows/update-lists.yml`](.github/workflows/update-lists.yml) or manually via `npm run build:rules` |
-| YouTube changed its skip button or ad slot class | Update [`rules/youtube_config.json`](rules/youtube_config.json) (or test live in **Options → YouTube Selector Config**) |
+| New ad/tracker domains on the web | Automatically refreshed weekly by [`.github/workflows/update-lists.yml`](.github/workflows/update-lists.yml) or manually via `node scripts/update-rules.js --strict` |
+| YouTube changed its skip button or ad slot class | Update [`rules/youtube_config.json`](rules/youtube_config.json) (users pick it up automatically via remote selector sync, or override in **Options**) |
 | A site breaks because of a blocked request | Pause AdsDND on that site from the popup and open a [Broken Site issue](.github/ISSUE_TEMPLATE/broken_site.md) |
 | An ad slipped through on a specific site | Use **Pick & Hide Element** in the popup or open a [Missed Ad issue](.github/ISSUE_TEMPLATE/missed_ad.md) |
+| Cross-file drift (versions, rulesets, storage keys, IPC, APIs) | Automatically caught by `node scripts/validate.js --dist` and CI |
 
 ---
 
@@ -102,47 +116,77 @@ Ad blockers break mostly because ad domains or page selectors change — not bec
 
 ```text
 adsdnd/
-├── manifest.json                 # Manifest V3 configuration (Edge & Chrome)
+├── AGENTS.md                     # Single canonical guide & propagation matrix for AI agents
+├── CHANGELOG.md                  # Release history
+├── CONTRIBUTING.md               # Contribution guidelines
+├── LICENSE                       # MIT License (source code)
+├── SECURITY.md                   # Security policy & privacy guarantees
+├── manifest.json                 # Base Manifest V3 config (Chromium)
+├── package.json                  # Scripts & metadata (zero runtime dependencies)
 ├── icons/                        # Generated PNG icons (16, 32, 48, 128)
 ├── rules/
-│   ├── sources.json              # Upstream community filter list definitions
-│   ├── ads_basic.json            # Compiled DNR static ruleset (ads)
-│   ├── privacy_trackers.json     # Compiled DNR static ruleset (trackers)
-│   ├── youtube_rules.json        # Curated DNR static ruleset (YouTube endpoints)
+│   ├── README.md                 # Third-party filter-list attribution & licenses
+│   ├── sources.json              # Upstream community filter-list definitions
+│   ├── ads_basic.json            # Compiled DNR static ruleset (12,000 rules)
+│   ├── privacy_trackers.json     # Compiled DNR static ruleset (10,000 rules)
+│   ├── youtube_rules.json        # Curated DNR static ruleset (10 rules)
 │   ├── cosmetic_selectors.json   # Shared generic ad-hiding CSS selectors
 │   └── youtube_config.json       # Updatable YouTube DOM selector config
 ├── src/
-│   ├── shared/                   # Defaults & rule normalization utilities
-│   ├── background/               # MV3 service worker (DNR, allowlist, badge, debug log)
-│   ├── content/                  # Cosmetic filter, YouTube handler, element picker
-│   ├── popup/                    # Toolbar popup UI
-│   └── options/                  # Full settings, rules, and backup/restore page
+│   ├── shared/
+│   │   ├── ext-api.js            # Cross-browser namespace shim (`browser ?? chrome`)
+│   │   ├── defaults.js           # Settings, update config, DNR ID ranges, storage keys
+│   │   └── rule-utils.js         # Parsers, sanitizers, version compare, DNR builders
+│   ├── background/
+│   │   └── service-worker.js     # DNR sync, alarms self-updater, badge, debug log, router
+│   ├── content/
+│   │   ├── youtube-blocker.js    # MAIN-world pre-playback ad payload stripper
+│   │   ├── youtube.js            # Isolated-world YouTube skipper, fast-forwarder & hider
+│   │   ├── cosmetic.js           # Generic + remote + per-site CSS hiding
+│   │   └── picker.js             # On-demand interactive click-to-remove element picker
+│   ├── popup/                    # Toolbar popup UI & update banner
+│   └── options/                  # Full settings, rules, self-update & backup/restore UI
 ├── scripts/
+│   ├── build.js                  # Builds dist/chromium and dist/firefox
 │   ├── generate-icons.js         # Zero-dependency PNG icon generator
 │   ├── update-rules.js           # Community filter-list fetcher & DNR compiler
-│   └── validate.js               # Manifest, JSON, JS syntax, and MV3 limits validator
-└── tests/
-    └── rule-utils.test.js        # Built-in node:test unit tests
+│   ├── validate.js               # Manifest, ruleset, syntax & cross-file sync validator
+│   └── test-browsers.js          # Real headless Chrome, Edge & Firefox smoke test runner
+├── tests/
+│   └── rule-utils.test.js        # Built-in node:test unit tests
+└── .github/
+    ├── workflows/
+    │   ├── ci.yml                # Build, validate (--dist) & unit tests on push/PR
+    │   └── update-lists.yml      # Weekly automated community filter-list update PR
+    └── ISSUE_TEMPLATE/
+        ├── broken_site.md
+        └── missed_ad.md
 ```
 
 ---
 
 ## Development
 
-Requires **Node.js 18+** (zero npm runtime dependencies).
+Requires **Node.js 18+** (zero npm runtime dependencies). Commands use `node` directly so they work identically across macOS, Linux, and Windows PowerShell:
 
 ```bash
-# Regenerate shield icons
-npm run build:icons
+# Build dist/chromium and dist/firefox packages
+node scripts/build.js
+
+# Validate source + both dist manifests, DNR rulesets, JS syntax & cross-file sync contracts
+node scripts/validate.js --dist
+
+# Run unit tests (built-in node:test)
+node --test tests/*.test.js
+
+# Run real headless smoke tests in installed Chrome, Edge & Firefox
+node scripts/test-browsers.js
 
 # Fetch latest community filter lists and rebuild DNR JSON rulesets
-npm run build:rules
+node scripts/update-rules.js --strict
 
-# Validate manifest, rulesets, and JS syntax
-npm run validate
-
-# Run unit tests
-npm test
+# Regenerate shield icons
+node scripts/generate-icons.js
 ```
 
 ---
@@ -158,10 +202,11 @@ AdsDND is a **clean-room implementation** written from scratch. It contains no p
 
 ---
 
-## Contributing
+## Contributing & AI Agents
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on submitting bug reports, selector fixes, and pull requests.
+- Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports, selector fixes, and PR guidelines.
+- Working with an AI coding agent (Codex, Claude Code, Antigravity/AGY, Cursor, Copilot, Gemini CLI)? Read [AGENTS.md](AGENTS.md) for the single canonical architecture guide and change-propagation matrix.
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) for how to report security issues and review AdsDND's privacy guarantees.
+See [SECURITY.md](SECURITY.md) for vulnerability reporting and full privacy details.
