@@ -16,8 +16,8 @@ It was built to replace running multiple overlapping ad blockers with **one mini
 4. **Low-maintenance separation of concerns:** the extension **engine** (`src/`) is decoupled from **filter rules & YouTube DOM selectors** (`rules/`), refreshed automatically by CI.
 
 - **Repository:** `https://github.com/mbahau/adsdnd` (public, default branch: `main`)
-- **Current version:** `1.1.0`
-- **Runtime:** Browser Manifest V3 (Chromium 111+ required for `"world": "MAIN"` content scripts)
+- **Current version:** `1.2.0`
+- **Runtime:** Cross-browser Manifest V3 (`dist/chromium/` for Chromium 111+ / Edge / Chrome / Brave / Arc / Opera / Vivaldi / Chromium AI browsers; `dist/firefox/` for Firefox 128+ / Zen / LibreWolf / Floorp / Waterfox; Safari convertible via Xcode).
 - **Tooling runtime:** Node.js `>=18` with **zero npm dependencies**
 
 ---
@@ -47,6 +47,7 @@ It was built to replace running multiple overlapping ad blockers with **one mini
 | `rules/youtube_rules.json` | Curated static DNR ruleset (10 YouTube ad/telemetry endpoints). |
 | `rules/cosmetic_selectors.json` | Generic CSS selectors hiding leftover ad slots across sites. |
 | `rules/youtube_config.json` | Updatable YouTube DOM selectors (`adIndicatorSelectors`, `skipButtonSelectors`, `hideSelectors`, etc.). |
+| `src/shared/ext-api.js` | Cross-browser API namespace shim (`globalThis.browser ?? globalThis.chrome`). Always import `ext` instead of using bare `chrome.*`. |
 | `src/shared/defaults.js` | `ALL_RULESET_IDS`, dynamic rule ID ranges, `DEFAULT_SETTINGS`, `DEFAULT_STATS`, `STORAGE_KEYS`. |
 | `src/shared/rule-utils.js` | Pure ES module utilities: domain normalization, allowlist matching, CSS selector validation, hosts/ABP parsers, DNR rule builders, `mergeSettings()`. |
 | `src/background/service-worker.js` | MV3 module service worker: DNR static/dynamic rule sync, per-tab badge counters, local-only debug ring buffer (max 50 entries), message router. |
@@ -58,7 +59,9 @@ It was built to replace running multiple overlapping ad blockers with **one mini
 | `src/options/*` | Settings page: ruleset toggles, YouTube options + JSON override, allowlist, custom blocked domains, custom CSS selectors, JSON export/import, counter reset. |
 | `scripts/generate-icons.js` | Pure Node.js PNG icon generator (zlib + 4×4 supersampling) for `icons/icon{16,32,48,128}.png`. |
 | `scripts/update-rules.js` | Fetches community filter lists via `node:https` and compiles validated, deterministically sorted DNR JSON rulesets. |
-| `scripts/validate.js` | Verifies `manifest.json`, referenced assets, DNR rule IDs/priorities/limits, JSON validity, and `node --check` on all `.js` files. |
+| `scripts/build.js` | Builds `dist/chromium/` and `dist/firefox/` (`background.scripts`, `gecko` ID, `strict_min_version: 128.0`, `data_collection_permissions`). |
+| `scripts/test-browsers.js` | Zero-dependency headless smoke test runner across installed Chrome, Edge (CDP `Extensions.loadUnpacked`), and Firefox (WebDriver BiDi `webExtension.install`). |
+| `scripts/validate.js` | Verifies `manifest.json` (plus `dist/*` with `--dist`), referenced assets, DNR rule IDs/priorities/limits, JSON validity, and `node --check` on all `.js` files. |
 | `tests/rule-utils.test.js` | Built-in `node:test` unit tests for `src/shared/rule-utils.js`. |
 | `.github/workflows/ci.yml` | Runs validation and unit tests on push/PR to `main`. |
 | `.github/workflows/update-lists.yml` | Weekly scheduled PR refreshing `ads_basic.json` and `privacy_trackers.json`. |
@@ -103,8 +106,10 @@ Supported `message.type` values: `GET_STATE`, `UPDATE_SETTINGS`, `TOGGLE_ALLOWLI
 Run from repository root. Prefer `node ...` directly on Windows PowerShell where `npm.ps1` execution policy may block `npm`:
 
 ```bash
-node scripts/validate.js              # Manifest, assets, DNR rulesets, JS syntax
+node scripts/build.js                 # Build dist/chromium and dist/firefox
+node scripts/validate.js --dist       # Validate source + both dist manifests, DNR rules, JS syntax
 node --test tests/*.test.js           # Unit tests (built-in node:test)
+node scripts/test-browsers.js         # Real headless smoke tests in Chrome, Edge, and Firefox
 node scripts/update-rules.js --strict # Refresh & compile community filter lists
 node scripts/generate-icons.js        # Regenerate icons/icon{16,32,48,128}.png
 ```

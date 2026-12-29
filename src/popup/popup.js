@@ -1,3 +1,5 @@
+import { ext } from '../shared/ext-api.js';
+
 const els = {
   globalToggle: document.getElementById('globalToggle'),
   statusLabel: document.getElementById('statusLabel'),
@@ -30,7 +32,7 @@ function showError(msg) {
 }
 
 async function send(message) {
-  const res = await chrome.runtime.sendMessage(message);
+  const res = await ext.runtime.sendMessage(message);
   if (!res?.ok) {
     throw new Error(res?.error || 'Request failed');
   }
@@ -163,7 +165,7 @@ els.pickerBtn.addEventListener('click', async () => {
 });
 
 els.optionsBtn.addEventListener('click', () => {
-  chrome.runtime.openOptionsPage();
+  ext.runtime.openOptionsPage();
 });
 
 els.clearDebugBtn.addEventListener('click', async () => {

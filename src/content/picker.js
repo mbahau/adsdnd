@@ -127,7 +127,7 @@
 
     if (selector && target instanceof HTMLElement) {
       target.style.setProperty('display', 'none', 'important');
-      chrome.runtime.sendMessage({
+      (globalThis.browser ?? globalThis.chrome).runtime.sendMessage({
         type: 'ADD_CUSTOM_SELECTOR',
         hostname: location.hostname,
         selector

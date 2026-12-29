@@ -2,6 +2,17 @@
 
 All notable changes to AdsDND will be documented in this file.
 
+## [1.2.0] - 2026-12-29
+
+### Added
+- **Cross-browser MV3 support** via `src/shared/ext-api.js` (`globalThis.browser ?? globalThis.chrome`) across background, popup, options, and content scripts (zero remaining bare `chrome.*` calls).
+- **Zero-dependency multi-browser builder** (`scripts/build.js`):
+  - `dist/chromium/` — Edge, Chrome, Brave, Arc, Opera, Vivaldi, and Chromium-based AI browsers (when user extensions are allowed).
+  - `dist/firefox/` — Firefox 128+, Zen, LibreWolf, Floorp, and Waterfox (`background.scripts`, `browser_specific_settings.gecko.id`, `strict_min_version: "128.0"`, and `data_collection_permissions: { required: ["none"] }`).
+- **Real browser smoke test runner** (`scripts/test-browsers.js`) testing installed Chrome, Edge (CDP `Extensions.loadUnpacked`), and Firefox (WebDriver BiDi `webExtension.install`).
+- Extended `scripts/validate.js --dist` and CI workflow to build and validate both `dist/chromium` and `dist/firefox`.
+- Documented browser compatibility matrix (including Safari conversion via Xcode and AI/agent browser notes) in `README.md` and `AGENTS.md`.
+
 ## [1.1.0] - 2026-12-29
 
 ### Changed

@@ -14,7 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate manifest, rulesets, and JS syntax
-        run: npm run validate
+      - name: Build Chromium & Firefox packages
+        run: npm run build
+      - name: Validate manifest, builds, rulesets, and JS syntax
+        run: npm run validate:dist
       - name: Run unit tests
         run: npm test

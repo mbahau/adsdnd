@@ -1,6 +1,6 @@
 {
   "name": "adsdnd",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Clean-room open-source Manifest V3 ad blocker combining community filter lists, YouTube ad handling, cosmetic filtering, and a click-to-remove element picker.",
   "license": "MIT",
   "author": "mbahau",
@@ -11,11 +11,16 @@
   "homepage": "https://github.com/mbahau/adsdnd#readme",
   "type": "module",
   "scripts": {
+    "build": "node scripts/build.js",
+    "build:chromium": "node scripts/build.js chromium",
+    "build:firefox": "node scripts/build.js firefox",
     "build:icons": "node scripts/generate-icons.js",
     "build:rules": "node scripts/update-rules.js",
     "validate": "node scripts/validate.js",
+    "validate:dist": "node scripts/validate.js --dist",
     "test": "node --test tests/*.test.js",
-    "check": "node scripts/validate.js && node --test tests/*.test.js"
+    "test:browsers": "node scripts/test-browsers.js",
+    "check": "node scripts/build.js && node scripts/validate.js --dist && node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=18.0.0"

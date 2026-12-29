@@ -1,3 +1,4 @@
+import { ext } from '../shared/ext-api.js';
 import { normalizeDomain, isValidCssSelector } from '../shared/rule-utils.js';
 
 const els = {
@@ -38,7 +39,7 @@ function notify(text, isError = false) {
 }
 
 async function send(message) {
-  const res = await chrome.runtime.sendMessage(message);
+  const res = await ext.runtime.sendMessage(message);
   if (!res?.ok) throw new Error(res?.error || 'Operation failed');
   return res;
 }

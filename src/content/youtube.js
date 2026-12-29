@@ -1,4 +1,5 @@
 (() => {
+  const ext = globalThis.browser ?? globalThis.chrome;
   const STYLE_ID = 'adsdnd-youtube-style';
   const ANNOTATION_STYLE_ID = 'adsdnd-youtube-annotations';
   const STORAGE_KEY = 'adsdnd_settings';
@@ -142,7 +143,7 @@
     lastReportedAdKey = key;
     lastReportedAt = now;
     try {
-      chrome.runtime.sendMessage({
+      ext.runtime.sendMessage({
         type: 'REPORT_YOUTUBE_AD',
         reason,
         detail: location.hostname
@@ -365,7 +366,7 @@
   async function loadConfig() {
     let base = FALLBACK_CONFIG;
     try {
-      const url = chrome.runtime.getURL('rules/youtube_config.json');
+      const url = ext.runtime.getURL('rules/youtube_config.json');
       const res = await fetch(url);
       const json = await res.json();
       if (json && typeof json === 'object') {
@@ -384,7 +385,7 @@
 
   async function init() {
     try {
-      const data = await chrome.storage.local.get([STORAGE_KEY]);
+      const data = await ext.storage.local.get([STORAGE_KEY]);
       if (data[STORAGE_KEY]) {
         settings = { ...settings, ...data[STORAGE_KEY] };
       }
@@ -410,8 +411,8 @@
     }
   });
 
-  if (chrome.storage?.onChanged) {
-    chrome.storage.onChanged.addListener(async (changes, areaName) => {
+  if (ext.storage?.onChanged) {
+    ext.storage.onChanged.addListener(async (changes, areaName) => {
       if (areaName !== 'local' || !changes[STORAGE_KEY]) return;
       settings = { ...settings, ...(changes[STORAGE_KEY].newValue || {}) };
       await loadConfig();

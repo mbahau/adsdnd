@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AdsDND — Ads Do Not Disturb",
   "short_name": "AdsDND",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Lightweight, open-source Manifest V3 ad blocker combining community filter lists, YouTube ad handling, cosmetic filtering, and an element picker.",
   "homepage_url": "https://github.com/mbahau/adsdnd",
   "permissions": [

@@ -33,51 +33,90 @@ function checkExists(relPath, context) {
   }
 }
 
-function validateManifest() {
-  const manifest = readJson('manifest.json');
-  if (!manifest) return null;
+function validateManifest(baseDir = ROOT, label = 'source') {
+  const manifestPath = path.join(baseDir, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) {
+    fail(`[${label}] Missing file: manifest.json`);
+    return null;
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  } catch (err) {
+    fail(`[${label}] Invalid JSON in manifest.json: ${err.message}`);
+    return null;
+  }
+
+  const checkInBase = (relPath, context) => {
+    if (!fs.existsSync(path.join(baseDir, relPath))) {
+      fail(`[${label}] Missing referenced asset (${context}): ${relPath}`);
+    }
+  };
 
   if (manifest.manifest_version !== 3) {
-    fail(`manifest_version must be 3 (found ${manifest.manifest_version})`);
+    fail(`[${label}] manifest_version must be 3 (found ${manifest.manifest_version})`);
   }
 
   for (const iconPath of Object.values(manifest.icons || {})) {
-    checkExists(iconPath, 'manifest.icons');
+    checkInBase(iconPath, 'manifest.icons');
   }
   for (const iconPath of Object.values(manifest.action?.default_icon || {})) {
-    checkExists(iconPath, 'manifest.action.default_icon');
+    checkInBase(iconPath, 'manifest.action.default_icon');
   }
   if (manifest.action?.default_popup) {
-    checkExists(manifest.action.default_popup, 'manifest.action.default_popup');
+    checkInBase(manifest.action.default_popup, 'manifest.action.default_popup');
   }
   if (manifest.background?.service_worker) {
-    checkExists(manifest.background.service_worker, 'manifest.background.service_worker');
+    checkInBase(manifest.background.service_worker, 'manifest.background.service_worker');
+  }
+  for (const bgScript of manifest.background?.scripts || []) {
+    checkInBase(bgScript, 'manifest.background.scripts');
   }
   if (manifest.options_ui?.page) {
-    checkExists(manifest.options_ui.page, 'manifest.options_ui.page');
+    checkInBase(manifest.options_ui.page, 'manifest.options_ui.page');
+  }
+
+  if (label === 'firefox') {
+    if (!Array.isArray(manifest.background?.scripts) || manifest.background.scripts.length === 0) {
+      fail('[firefox] background.scripts is required for Firefox MV3');
+    }
+    if (manifest.background?.service_worker) {
+      fail('[firefox] background.service_worker should be omitted in Firefox build');
+    }
+    if (!manifest.browser_specific_settings?.gecko?.id) {
+      fail('[firefox] browser_specific_settings.gecko.id is required');
+    }
+    if (manifest.browser_specific_settings?.gecko?.strict_min_version !== '128.0') {
+      fail('[firefox] strict_min_version should be 128.0 for MAIN-world content scripts');
+    }
   }
 
   for (const cs of manifest.content_scripts || []) {
     for (const jsFile of cs.js || []) {
-      checkExists(jsFile, 'manifest.content_scripts');
+      checkInBase(jsFile, 'manifest.content_scripts');
     }
   }
 
   for (const war of manifest.web_accessible_resources || []) {
     for (const res of war.resources || []) {
-      checkExists(res, 'manifest.web_accessible_resources');
+      checkInBase(res, 'manifest.web_accessible_resources');
     }
   }
 
   const ruleResources = manifest.declarative_net_request?.rule_resources || [];
   if (ruleResources.length === 0) {
-    fail('No declarative_net_request.rule_resources defined.');
+    fail(`[${label}] No declarative_net_request.rule_resources defined.`);
   }
 
   for (const rs of ruleResources) {
-    validateRuleset(rs.id, rs.path);
+    if (label === 'source') {
+      validateRuleset(rs.id, rs.path);
+    } else {
+      checkInBase(rs.path, `manifest.declarative_net_request.${rs.id}`);
+    }
   }
 
+  console.log(`✓ Manifest [${label}] valid`);
   return manifest;
 }
 
@@ -155,7 +194,11 @@ function validateJsSyntax() {
   console.log(`✓ Checked syntax of ${files.length} JS files`);
 }
 
-validateManifest();
+validateManifest(ROOT, 'source');
+if (process.argv.includes('--dist')) {
+  validateManifest(path.join(ROOT, 'dist', 'chromium'), 'chromium');
+  validateManifest(path.join(ROOT, 'dist', 'firefox'), 'firefox');
+}
 readJson('rules/cosmetic_selectors.json');
 readJson('rules/youtube_config.json');
 validateJsSyntax();

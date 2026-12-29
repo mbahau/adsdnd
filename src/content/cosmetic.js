@@ -1,4 +1,5 @@
 (() => {
+  const ext = globalThis.browser ?? globalThis.chrome;
   const STYLE_ID = 'adsdnd-cosmetic-style';
   const STORAGE_KEY = 'adsdnd_settings';
 
@@ -49,7 +50,7 @@
   async function loadGenericSelectors() {
     if (genericSelectorsCache) return genericSelectorsCache;
     try {
-      const url = chrome.runtime.getURL('rules/cosmetic_selectors.json');
+      const url = ext.runtime.getURL('rules/cosmetic_selectors.json');
       const res = await fetch(url);
       const data = await res.json();
       genericSelectorsCache = Array.isArray(data?.selectors) ? data.selectors : [];
@@ -73,7 +74,7 @@
 
   async function applyCosmeticRules() {
     try {
-      const data = await chrome.storage.local.get([STORAGE_KEY]);
+      const data = await ext.storage.local.get([STORAGE_KEY]);
       const settings = data[STORAGE_KEY] || { enabled: true, cosmeticEnabled: true, allowlist: [], customSelectors: {} };
       const host = normalizeHost(location.hostname);
 
@@ -95,8 +96,8 @@
 
   applyCosmeticRules();
 
-  if (chrome.storage?.onChanged) {
-    chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (ext.storage?.onChanged) {
+    ext.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'local' && changes[STORAGE_KEY]) {
         applyCosmeticRules();
       }

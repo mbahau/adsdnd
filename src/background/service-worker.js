@@ -1,3 +1,4 @@
+import { ext } from '../shared/ext-api.js';
 import {
   ALL_RULESET_IDS,
   DEFAULT_SETTINGS,
@@ -22,7 +23,7 @@ let cachedStats = { ...DEFAULT_STATS };
 let cachedSettings = mergeSettings(DEFAULT_SETTINGS, null);
 
 async function loadState() {
-  const data = await chrome.storage.local.get([STORAGE_KEYS.SETTINGS, STORAGE_KEYS.STATS]);
+  const data = await ext.storage.local.get([STORAGE_KEYS.SETTINGS, STORAGE_KEYS.STATS]);
   cachedSettings = mergeSettings(DEFAULT_SETTINGS, data[STORAGE_KEYS.SETTINGS]);
   const rawStats = data[STORAGE_KEYS.STATS];
   cachedStats = {
@@ -34,7 +35,7 @@ async function loadState() {
 
 async function saveSettings(next) {
   cachedSettings = mergeSettings(DEFAULT_SETTINGS, next);
-  await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: cachedSettings });
+  await ext.storage.local.set({ [STORAGE_KEYS.SETTINGS]: cachedSettings });
   await syncDeclarativeNetRequest(cachedSettings);
   return cachedSettings;
 }
@@ -44,7 +45,7 @@ function scheduleStatsPersist() {
   statsPersistTimer = setTimeout(async () => {
     statsPersistTimer = null;
     try {
-      await chrome.storage.local.set({ [STORAGE_KEYS.STATS]: cachedStats });
+      await ext.storage.local.set({ [STORAGE_KEYS.STATS]: cachedStats });
     } catch {
       // Ignore storage write race during service worker shutdown
     }
@@ -74,13 +75,13 @@ async function syncDeclarativeNetRequest(settings) {
     }
   }
 
-  await chrome.declarativeNetRequest.updateEnabledRulesets({
+  await ext.declarativeNetRequest.updateEnabledRulesets({
     enableRulesetIds,
     disableRulesetIds
   });
 
   // 2. Sync dynamic rules (allowlist + custom blocked domains)
-  const existingDynamic = await chrome.declarativeNetRequest.getDynamicRules();
+  const existingDynamic = await ext.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existingDynamic.map((r) => r.id);
   const addRules = [];
 
@@ -98,7 +99,7 @@ async function syncDeclarativeNetRequest(settings) {
     }
   }
 
-  await chrome.declarativeNetRequest.updateDynamicRules({
+  await ext.declarativeNetRequest.updateDynamicRules({
     removeRuleIds,
     addRules
   });
@@ -109,8 +110,8 @@ async function updateBadgeForTab(tabId, url) {
 
   try {
     if (!cachedSettings.enabled) {
-      await chrome.action.setBadgeText({ tabId, text: 'OFF' });
-      await chrome.action.setBadgeBackgroundColor({ tabId, color: '#6b7280' });
+      await ext.action.setBadgeText({ tabId, text: 'OFF' });
+      await ext.action.setBadgeBackgroundColor({ tabId, color: '#6b7280' });
       return;
     }
 
@@ -120,15 +121,15 @@ async function updateBadgeForTab(tabId, url) {
     }
 
     if (hostname && isHostnameAllowlisted(hostname, cachedSettings.allowlist)) {
-      await chrome.action.setBadgeText({ tabId, text: '||' });
-      await chrome.action.setBadgeBackgroundColor({ tabId, color: '#d97706' });
+      await ext.action.setBadgeText({ tabId, text: '||' });
+      await ext.action.setBadgeBackgroundColor({ tabId, color: '#d97706' });
       return;
     }
 
     const count = tabBlockedCounts.get(tabId) || 0;
     const text = count > 999 ? '999+' : count > 0 ? String(count) : '';
-    await chrome.action.setBadgeText({ tabId, text });
-    await chrome.action.setBadgeBackgroundColor({ tabId, color: '#059669' });
+    await ext.action.setBadgeText({ tabId, text });
+    await ext.action.setBadgeBackgroundColor({ tabId, color: '#059669' });
   } catch {
     // Tab may have closed before badge update completed
   }
@@ -136,7 +137,7 @@ async function updateBadgeForTab(tabId, url) {
 
 async function refreshActiveTabBadge() {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
     if (tab?.id != null) {
       await updateBadgeForTab(tab.id, tab.url);
     }
@@ -146,9 +147,9 @@ async function refreshActiveTabBadge() {
 }
 
 // Initialize on install / startup
-chrome.runtime.onInstalled.addListener(async () => {
+ext.runtime.onInstalled.addListener(async () => {
   const { settings } = await loadState();
-  await chrome.storage.local.set({
+  await ext.storage.local.set({
     [STORAGE_KEYS.SETTINGS]: settings,
     [STORAGE_KEYS.STATS]: cachedStats
   });
@@ -156,14 +157,14 @@ chrome.runtime.onInstalled.addListener(async () => {
   await refreshActiveTabBadge();
 });
 
-chrome.runtime.onStartup.addListener(async () => {
+ext.runtime.onStartup.addListener(async () => {
   const { settings } = await loadState();
   await syncDeclarativeNetRequest(settings);
   await refreshActiveTabBadge();
 });
 
 // Keep cached settings in sync when changed directly in storage
-chrome.storage.onChanged.addListener((changes, areaName) => {
+ext.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
   if (changes[STORAGE_KEYS.SETTINGS]) {
     cachedSettings = mergeSettings(DEFAULT_SETTINGS, changes[STORAGE_KEYS.SETTINGS].newValue);
@@ -178,8 +179,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 // Track matched network rules for badge counters & local debug log
-if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
-  chrome.declarativeNetRequest.onRuleMatchedDebug.addListener((info) => {
+if (ext.declarativeNetRequest.onRuleMatchedDebug) {
+  ext.declarativeNetRequest.onRuleMatchedDebug.addListener((info) => {
     const tabId = info.request?.tabId;
     if (typeof tabId === 'number' && tabId >= 0) {
       tabBlockedCounts.set(tabId, (tabBlockedCounts.get(tabId) || 0) + 1);
@@ -207,19 +208,19 @@ if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
 }
 
 // Reset per-tab counter on navigation, clean up on close
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+ext.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.status === 'loading') {
     tabBlockedCounts.set(tabId, 0);
     updateBadgeForTab(tabId, tab.url);
   }
 });
 
-chrome.tabs.onRemoved.addListener((tabId) => {
+ext.tabs.onRemoved.addListener((tabId) => {
   tabBlockedCounts.delete(tabId);
 });
 
 // Message router for popup, options, and content scripts
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
   handleMessage(message, sender)
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((err) => sendResponse({ ok: false, error: err?.message || String(err) }));
@@ -233,7 +234,7 @@ async function handleMessage(message, sender) {
     case 'GET_STATE': {
       let activeTab = null;
       try {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
         activeTab = tab || null;
       } catch {
         // Fallback when called without active tab
@@ -302,11 +303,11 @@ async function handleMessage(message, sender) {
     }
 
     case 'START_PICKER': {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id || !/^https?:\/\//i.test(tab.url || '')) {
         throw new Error('Element picker works on standard http/https pages only.');
       }
-      await chrome.scripting.executeScript({
+      await ext.scripting.executeScript({
         target: { tabId: tab.id },
         files: ['src/content/picker.js']
       });
@@ -343,7 +344,7 @@ async function handleMessage(message, sender) {
     case 'RESET_STATS': {
       cachedStats = { ...DEFAULT_STATS };
       tabBlockedCounts.clear();
-      await chrome.storage.local.set({ [STORAGE_KEYS.STATS]: cachedStats });
+      await ext.storage.local.set({ [STORAGE_KEYS.STATS]: cachedStats });
       await refreshActiveTabBadge();
       return { stats: cachedStats };
     }

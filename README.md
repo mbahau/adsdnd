@@ -38,19 +38,43 @@
 
 ---
 
-## Install (Edge / Chrome / Brave / Arc)
+## Browser Compatibility
 
-### Load Unpacked (Developer Mode)
+| Browser | Package | Status |
+| --- | --- | --- |
+| **Microsoft Edge** | `dist/chromium/` (or repo root) | Supported & tested |
+| **Google Chrome** | `dist/chromium/` (or repo root) | Supported & tested |
+| **Mozilla Firefox 128+** | `dist/firefox/` | Supported & tested |
+| **Brave / Arc / Opera / Vivaldi** | `dist/chromium/` | Compatible (Chromium MV3) |
+| **Zen / LibreWolf / Floorp / Waterfox** | `dist/firefox/` | Compatible (Gecko MV3 128+) |
+| **Safari 16.4+ (macOS / iOS)** | Convert `dist/chromium/` via `xcrun safari-web-extension-converter` | Convertible (not CI-tested on Windows/Linux) |
+| **AI / Agent Browsers (Claude, Codex, AGY, Playwright/CDP)** | `dist/chromium/` | Works whenever the host allows Chromium user extensions; managed/sandboxed built-in webviews may restrict third-party extensions by policy |
 
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/mbahau/adsdnd.git
-   ```
-2. Open your browser's extensions page:
-   - **Edge:** `edge://extensions`
-   - **Chrome:** `chrome://extensions`
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the `adsdnd` folder.
+---
+
+## Build & Install
+
+### 1. Build browser packages (optional for Edge/Chrome, required for Firefox)
+
+```bash
+node scripts/build.js
+```
+
+Outputs:
+- `dist/chromium/` — Edge, Chrome, Brave, Arc, Opera, Vivaldi, Chromium-based AI browsers
+- `dist/firefox/` — Firefox 128+ and Gecko-based forks (`background.scripts` + `browser_specific_settings.gecko` + `data_collection_permissions: { required: ["none"] }`)
+
+### 2. Load Unpacked
+
+**Edge / Chrome / Brave / Arc / Opera / Vivaldi / Chromium AI Browsers:**
+1. Open `edge://extensions` or `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select `dist/chromium` (or the cloned repo root).
+
+**Firefox 128+ / Zen / LibreWolf / Floorp / Waterfox:**
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…**.
+3. Select `dist/firefox/manifest.json`.
 
 > **Note on `declarativeNetRequestFeedback`:** This permission is used strictly to power the local per-tab blocked-ad badge counter and the optional Debug Log inside the popup. No browsing data ever leaves your device.
 
