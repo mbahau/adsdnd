@@ -178,6 +178,96 @@ function collectJsFiles(dir) {
   return results;
 }
 
+function readText(relPath) {
+  const abs = path.join(ROOT, relPath);
+  return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null;
+}
+
+function validateSyncContracts(manifest) {
+  const pkg = readJson('package.json');
+  const optionsHtml = readText('src/options/options.html') || '';
+  const agentsMd = readText('AGENTS.md') || '';
+  const changelogMd = readText('CHANGELOG.md') || '';
+  const defaultsJs = readText('src/shared/defaults.js') || '';
+  const cosmeticJs = readText('src/content/cosmetic.js') || '';
+  const youtubeJs = readText('src/content/youtube.js') || '';
+  const ytBlockerJs = readText('src/content/youtube-blocker.js') || '';
+  const rulesReadme = readText('rules/README.md') || '';
+  const sources = readJson('rules/sources.json') || {};
+
+  // 1. Version sync across manifest, package, options UI, AGENTS.md, and CHANGELOG.md
+  const version = manifest?.version;
+  if (version) {
+    if (pkg?.version !== version) {
+      fail(`Version drift: package.json (${pkg?.version}) !== manifest.json (${version})`);
+    }
+    const optMatch = optionsHtml.match(/AdsDND v([\d.]+)/);
+    if (!optMatch || optMatch[1] !== version) {
+      fail(`Version drift: src/options/options.html (${optMatch?.[1] || 'missing'}) !== manifest.json (${version})`);
+    }
+    const agentsMatch = agentsMd.match(/Current version:\*\*\s*`([\d.]+)`/);
+    if (!agentsMatch || agentsMatch[1] !== version) {
+      fail(`Version drift: AGENTS.md (${agentsMatch?.[1] || 'missing'}) !== manifest.json (${version})`);
+    }
+    const changelogMatch = changelogMd.match(/^##\s*\[([\d.]+)\]/m);
+    if (!changelogMatch || changelogMatch[1] !== version) {
+      fail(`Version drift: CHANGELOG.md latest entry (${changelogMatch?.[1] || 'missing'}) !== manifest.json (${version})`);
+    }
+  }
+
+  // 2. Ruleset ID sync between manifest.json and src/shared/defaults.js
+  const manifestRulesetIds = (manifest?.declarative_net_request?.rule_resources || []).map((r) => r.id).sort();
+  const defaultsListMatch = defaultsJs.match(/ALL_RULESET_IDS\s*=\s*\[([^\]]+)\]/);
+  const defaultsRulesetIds = defaultsListMatch
+    ? defaultsListMatch[1].split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean).sort()
+    : [];
+  if (JSON.stringify(manifestRulesetIds) !== JSON.stringify(defaultsRulesetIds)) {
+    fail(`Ruleset ID drift: manifest.json [${manifestRulesetIds.join(', ')}] !== defaults.js [${defaultsRulesetIds.join(', ')}]`);
+  }
+
+  // 3. Upstream filter sources must exist in manifest & be attributed in rules/README.md
+  for (const [rulesetId, cfg] of Object.entries(sources)) {
+    if (!manifestRulesetIds.includes(rulesetId)) {
+      fail(`Source drift: rules/sources.json defines "${rulesetId}" missing from manifest.json`);
+    }
+    for (const src of cfg.sources || []) {
+      const key = src.name.split(/\s+/)[0];
+      if (!rulesReadme.includes(key)) {
+        fail(`Attribution drift: "${src.name}" in rules/sources.json is not credited in rules/README.md`);
+      }
+    }
+  }
+
+  // 4. Storage key sync between defaults.js and standalone content scripts
+  const storageKeyMatch = defaultsJs.match(/SETTINGS:\s*'([^']+)'/);
+  const settingsKey = storageKeyMatch?.[1];
+  if (settingsKey) {
+    for (const [file, text] of [['src/content/cosmetic.js', cosmeticJs], ['src/content/youtube.js', youtubeJs]]) {
+      const m = text.match(/STORAGE_KEY\s*=\s*'([^']+)'/);
+      if (!m || m[1] !== settingsKey) {
+        fail(`Storage key drift: ${file} (${m?.[1] || 'missing'}) !== defaults.js (${settingsKey})`);
+      }
+    }
+  }
+
+  // 5. YouTube MAIN <-> isolated world contract sync
+  for (const token of ['data-adsdnd-yt', 'adsdnd-yt-main', 'AD_PAYLOAD_STRIPPED']) {
+    if (!ytBlockerJs.includes(token) || !youtubeJs.includes(token)) {
+      fail(`YouTube IPC drift: token "${token}" missing in either youtube-blocker.js or youtube.js`);
+    }
+  }
+
+  // 6. Cross-browser API check: forbid bare `chrome.` inside src/
+  for (const file of collectJsFiles(path.join(ROOT, 'src'))) {
+    const content = fs.readFileSync(file, 'utf8');
+    if (/\bchrome\./.test(content)) {
+      fail(`Cross-browser drift: bare "chrome." found in ${path.relative(ROOT, file)} — use ext from src/shared/ext-api.js`);
+    }
+  }
+
+  console.log('✓ Cross-file sync contracts passed (versions, rulesets, attribution, storage keys, YouTube IPC, cross-browser API)');
+}
+
 function validateJsSyntax() {
   const files = [
     ...collectJsFiles(path.join(ROOT, 'src')),
@@ -194,11 +284,12 @@ function validateJsSyntax() {
   console.log(`✓ Checked syntax of ${files.length} JS files`);
 }
 
-validateManifest(ROOT, 'source');
+const sourceManifest = validateManifest(ROOT, 'source');
 if (process.argv.includes('--dist')) {
   validateManifest(path.join(ROOT, 'dist', 'chromium'), 'chromium');
   validateManifest(path.join(ROOT, 'dist', 'firefox'), 'firefox');
 }
+validateSyncContracts(sourceManifest);
 readJson('rules/cosmetic_selectors.json');
 readJson('rules/youtube_config.json');
 validateJsSyntax();

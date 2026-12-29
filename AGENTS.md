@@ -128,7 +128,26 @@ When touching `src/content/youtube-blocker.js`, also run a quick VM smoke test v
 
 ---
 
-## 7. Maintenance Playbooks
+## 7. Change Propagation Matrix (Keep Connected Files in Sync)
+
+Whenever you modify one entity below, **update all connected files in the same commit**. Many of these contracts are automatically enforced by `node scripts/validate.js` (and CI).
+
+| If you change… | Also update… | Enforced by `validate.js`? |
+| --- | --- | --- |
+| **Extension version** | `manifest.json`, `package.json`, `src/options/options.html`, `AGENTS.md`, `CHANGELOG.md` | Yes |
+| **Static ruleset ID / add or remove ruleset** | `manifest.json`, `src/shared/defaults.js` (`ALL_RULESET_IDS`, `DEFAULT_SETTINGS.rulesets`), `src/options/options.{html,js}`, `rules/sources.json` (if compiled), `rules/README.md`, `README.md`, `AGENTS.md` | Yes (IDs & attribution) |
+| **Upstream filter list source** | `rules/sources.json`, `rules/README.md` (license & attribution), `README.md`, re-run `node scripts/update-rules.js --strict` | Yes (attribution) |
+| **Storage key (`adsdnd_settings` / `adsdnd_stats`)** | `src/shared/defaults.js`, `src/content/cosmetic.js`, `src/content/youtube.js`, `AGENTS.md` | Yes (`SETTINGS` key) |
+| **Setting / user toggle** | `src/shared/defaults.js`, `mergeSettings()` in `src/shared/rule-utils.js`, `src/popup/*` and/or `src/options/*`, `tests/rule-utils.test.js`, `README.md` (if user-facing) | Partial (unit tests) |
+| **YouTube IPC (`data-adsdnd-yt`, `postMessage`)** | `src/content/youtube-blocker.js`, `src/content/youtube.js`, `AGENTS.md` | Yes (IPC tokens) |
+| **YouTube DOM selectors / config schema** | `rules/youtube_config.json`, `FALLBACK_CONFIG` in `src/content/youtube.js` (if core key added), `CHANGELOG.md` | JSON syntax |
+| **Extension API usage in `src/`** | Use `ext` (`src/shared/ext-api.js` or `globalThis.browser ?? globalThis.chrome` in content scripts); never bare `chrome.*` | Yes |
+| **Service worker message type** | `src/background/service-worker.js`, caller(s) in `src/popup/popup.js`, `src/options/options.js`, `src/content/*`, `AGENTS.md` | Manual |
+| **Browser target / manifest field** | `scripts/build.js`, `scripts/validate.js`, `scripts/test-browsers.js`, `README.md`, `AGENTS.md`, `.github/workflows/ci.yml` | Yes (`--dist`) |
+| **CLI script or npm command** | `package.json`, `README.md`, `AGENTS.md`, `.github/workflows/*.yml` | Manual |
+| **Project / repo rename** | `manifest.json`, `package.json`, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `rules/README.md`, `scripts/*`, `src/*`, `.github/ISSUE_TEMPLATE/*`, GitHub repo & git remote | Manual |
+
+### Maintenance Playbooks
 
 - **YouTube shows ads again:**
   1. Inspect selector changes in the YouTube player overlay / skip button.
@@ -137,13 +156,6 @@ When touching `src/content/youtube-blocker.js`, also run a quick VM smoke test v
 - **Website breaks / false positive:**
   1. Identify whether the block is in `ads_basic`, `privacy_trackers`, `youtube_rules`, or `cosmetic_selectors.json`.
   2. Add critical shared infrastructure domains to `PROTECTED_DOMAINS` in `src/shared/rule-utils.js` if needed, then re-run `node scripts/update-rules.js`.
-- **Adding a setting or toggle:**
-  1. Add default in `src/shared/defaults.js` and handle merging in `mergeSettings()` (`src/shared/rule-utils.js`).
-  2. Wire popup/options UI and update `tests/rule-utils.test.js`.
-- **Cutting a version update:**
-  1. Keep version in sync across `manifest.json`, `package.json`, and `src/options/options.html`.
-  2. Add an entry in `CHANGELOG.md`.
-  3. Run `node scripts/validate.js` and `node --test tests/*.test.js`.
 
 ---
 
