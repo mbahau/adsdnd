@@ -164,5 +164,15 @@ describe('self-update helpers', () => {
       fastForwardPlaybackRate: 16
     });
     assert.equal(sanitizeYouTubeConfig([]), null);
+
+    const merged = mergeSettings(DEFAULT_SETTINGS, {
+      youtubeConfigOverride: {
+        skipButtonSelectors: ['.ytp-skip-ad-button', 'evil { color: red }'],
+        bogusKey: 123
+      }
+    });
+    assert.deepEqual(merged.youtubeConfigOverride, {
+      skipButtonSelectors: ['.ytp-skip-ad-button']
+    });
   });
 });

@@ -24,11 +24,28 @@ const MAX_DEBUG_ENTRIES = 50;
 const tabBlockedCounts = new Map(); // tabId -> number
 const debugLog = []; // ring buffer of recent matches (local memory only)
 let statsPersistTimer = null;
+let stateLoaded = false;
 let cachedStats = { ...DEFAULT_STATS };
 let cachedSettings = mergeSettings(DEFAULT_SETTINGS, null);
 let cachedUpdates = { ...DEFAULT_UPDATES };
 
-async function loadState() {
+function formatUpdatesSummary(updates) {
+  return {
+    currentVersion: ext.runtime.getManifest?.().version || '0.0.0',
+    lastCheckedAt: updates.lastCheckedAt,
+    lastError: updates.lastError,
+    latestVersion: updates.latestVersion,
+    updateAvailable: updates.updateAvailable,
+    remoteYouTubeConfigVersion: updates.remoteYouTubeConfigVersion,
+    remoteCosmeticVersion: updates.remoteCosmeticVersion,
+    releasesUrl: UPDATE_CONFIG.RELEASES_URL
+  };
+}
+
+async function loadState(force = false) {
+  if (stateLoaded && !force) {
+    return { settings: cachedSettings, stats: cachedStats, updates: cachedUpdates };
+  }
   const data = await ext.storage.local.get([
     STORAGE_KEYS.SETTINGS,
     STORAGE_KEYS.STATS,
@@ -44,6 +61,7 @@ async function loadState() {
   cachedUpdates = rawUpdates && typeof rawUpdates === 'object'
     ? { ...DEFAULT_UPDATES, ...rawUpdates }
     : { ...DEFAULT_UPDATES };
+  stateLoaded = true;
   return { settings: cachedSettings, stats: cachedStats, updates: cachedUpdates };
 }
 
@@ -51,10 +69,13 @@ async function syncUpdateAlarm(settings) {
   if (!ext.alarms) return;
   try {
     if (settings.autoUpdateEnabled) {
-      await ext.alarms.create(UPDATE_CONFIG.ALARM_NAME, {
-        delayInMinutes: 10,
-        periodInMinutes: UPDATE_CONFIG.CHECK_INTERVAL_MINUTES
-      });
+      const existing = await ext.alarms.get(UPDATE_CONFIG.ALARM_NAME);
+      if (!existing) {
+        await ext.alarms.create(UPDATE_CONFIG.ALARM_NAME, {
+          delayInMinutes: 10,
+          periodInMinutes: UPDATE_CONFIG.CHECK_INTERVAL_MINUTES
+        });
+      }
     } else {
       await ext.alarms.clear(UPDATE_CONFIG.ALARM_NAME);
     }
@@ -355,16 +376,7 @@ async function handleMessage(message, sender) {
       return {
         settings: cachedSettings,
         stats: cachedStats,
-        updates: {
-          currentVersion: ext.runtime.getManifest?.().version || '0.0.0',
-          lastCheckedAt: cachedUpdates.lastCheckedAt,
-          lastError: cachedUpdates.lastError,
-          latestVersion: cachedUpdates.latestVersion,
-          updateAvailable: cachedUpdates.updateAvailable,
-          remoteYouTubeConfigVersion: cachedUpdates.remoteYouTubeConfigVersion,
-          remoteCosmeticVersion: cachedUpdates.remoteCosmeticVersion,
-          releasesUrl: UPDATE_CONFIG.RELEASES_URL
-        },
+        updates: formatUpdatesSummary(cachedUpdates),
         activeTab: activeTab
           ? {
               id: activeTab.id,
@@ -468,27 +480,19 @@ async function handleMessage(message, sender) {
 
     case 'CHECK_UPDATES': {
       const updates = await checkForUpdates();
-      return {
-        updates: {
-          currentVersion: ext.runtime.getManifest?.().version || '0.0.0',
-          lastCheckedAt: updates.lastCheckedAt,
-          lastError: updates.lastError,
-          latestVersion: updates.latestVersion,
-          updateAvailable: updates.updateAvailable,
-          remoteYouTubeConfigVersion: updates.remoteYouTubeConfigVersion,
-          remoteCosmeticVersion: updates.remoteCosmeticVersion,
-          releasesUrl: UPDATE_CONFIG.RELEASES_URL
-        }
-      };
+      return { updates: formatUpdatesSummary(updates) };
     }
 
     case 'CLEAR_REMOTE_UPDATES': {
       cachedUpdates = { ...DEFAULT_UPDATES };
       await ext.storage.local.set({ [STORAGE_KEYS.UPDATES]: cachedUpdates });
-      return { updates: cachedUpdates };
+      return { updates: formatUpdatesSummary(cachedUpdates) };
     }
 
     case 'IMPORT_SETTINGS': {
+      if (!message.settings || typeof message.settings !== 'object' || Array.isArray(message.settings)) {
+        throw new Error('Imported file must contain a JSON object');
+      }
       const saved = await saveSettings(message.settings);
       await refreshActiveTabBadge();
       return { settings: saved };

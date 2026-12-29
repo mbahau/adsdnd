@@ -243,9 +243,7 @@ export function mergeSettings(defaults, saved) {
     allowlist: sanitizeDomainList(base.allowlist),
     customBlockedDomains: sanitizeDomainList(base.customBlockedDomains),
     customSelectors,
-    youtubeConfigOverride: base.youtubeConfigOverride && typeof base.youtubeConfigOverride === 'object'
-      ? base.youtubeConfigOverride
-      : null
+    youtubeConfigOverride: sanitizeYouTubeConfig(base.youtubeConfigOverride)
   };
 }
 

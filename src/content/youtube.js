@@ -61,7 +61,7 @@
   let observer = null;
   let checkTimer = null;
   let boundVideo = null;
-  let savedVideoState = null; // { muted, playbackRate }
+  let savedVideoState = null; // { video, muted, playbackRate }
   let lastReportedAdKey = '';
   let lastReportedAt = 0;
 
@@ -242,11 +242,13 @@
       }
     }
 
-    // Text-based fallback scoped strictly to player buttons during active ad state
+    // Text-based fallback scoped strictly to player buttons during active ad state.
+    // Check textContent and aria-label separately so combined strings like "Skip Skip ad" still match.
     for (const btn of player.querySelectorAll('button')) {
       if (!(btn instanceof HTMLElement) || btn.disabled || !isElementVisible(btn)) continue;
-      const label = `${btn.textContent || ''} ${btn.getAttribute('aria-label') || ''}`.trim();
-      if (/^skip(\s+ad|\s+ads)?$/i.test(label)) {
+      const text = (btn.textContent || '').trim();
+      const aria = (btn.getAttribute('aria-label') || '').trim();
+      if (/^skip(\s+ad|\s+ads)?$/i.test(text) || /^skip(\s+ad|\s+ads)?$/i.test(aria)) {
         return btn;
       }
     }
@@ -255,10 +257,16 @@
   }
 
   function restoreVideoState(video) {
-    if (!savedVideoState || !video) return;
+    if (!savedVideoState) return;
+    if (video && savedVideoState.video && video !== savedVideoState.video) return;
+    const target = video || savedVideoState.video;
+    if (!target) {
+      savedVideoState = null;
+      return;
+    }
     try {
-      video.muted = savedVideoState.muted;
-      video.playbackRate = savedVideoState.playbackRate;
+      target.muted = savedVideoState.muted;
+      target.playbackRate = savedVideoState.playbackRate;
     } catch {
       // Video element may have been replaced
     }
@@ -315,8 +323,9 @@
 
       // 3. Mute, speed up, and seek to end on both skippable (during countdown) & unskippable ads
       if (settings.youtubeFastForward && video) {
-        if (!savedVideoState) {
+        if (!savedVideoState || savedVideoState.video !== video) {
           savedVideoState = {
+            video,
             muted: video.muted,
             playbackRate: video.playbackRate || 1
           };

@@ -125,13 +125,19 @@
     const selector = buildSelector(target);
     cleanup();
 
-    if (selector && target instanceof HTMLElement) {
-      target.style.setProperty('display', 'none', 'important');
-      (globalThis.browser ?? globalThis.chrome).runtime.sendMessage({
-        type: 'ADD_CUSTOM_SELECTOR',
-        hostname: location.hostname,
-        selector
-      });
+    if (selector && target instanceof Element) {
+      if (target.style && typeof target.style.setProperty === 'function') {
+        target.style.setProperty('display', 'none', 'important');
+      }
+      try {
+        (globalThis.browser ?? globalThis.chrome).runtime.sendMessage({
+          type: 'ADD_CUSTOM_SELECTOR',
+          hostname: location.hostname,
+          selector
+        });
+      } catch {
+        // Ignore context invalidation after extension reload
+      }
     }
   }
 

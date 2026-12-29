@@ -33,18 +33,19 @@
       }
     }
 
-    // Handle nested playerResponse shapes
+    // Handle nested playerResponse shapes (recursive call posts its own message if it strips)
     if (obj.playerResponse && typeof obj.playerResponse === 'object') {
-      if (stripAds(obj.playerResponse) !== obj.playerResponse) {
-        stripped = true;
-      }
+      stripAds(obj.playerResponse);
     }
     if (obj.onResponseReceivedEndpoints && Array.isArray(obj.onResponseReceivedEndpoints)) {
       for (const ep of obj.onResponseReceivedEndpoints) {
-        if (ep?.appendContinuationItemsAction?.continuationItems) {
-          ep.appendContinuationItemsAction.continuationItems = ep.appendContinuationItemsAction.continuationItems.filter(
-            (item) => !item?.adSlotRenderer
-          );
+        const items = ep?.appendContinuationItemsAction?.continuationItems;
+        if (Array.isArray(items)) {
+          const filtered = items.filter((item) => !item?.adSlotRenderer);
+          if (filtered.length !== items.length) {
+            ep.appendContinuationItemsAction.continuationItems = filtered;
+            stripped = true;
+          }
         }
       }
     }
