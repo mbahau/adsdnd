@@ -1,14 +1,14 @@
 {
-  "name": "cleanshield",
+  "name": "adsdnd",
   "version": "1.1.0",
   "description": "Clean-room open-source Manifest V3 ad blocker combining community filter lists, YouTube ad handling, cosmetic filtering, and a click-to-remove element picker.",
   "license": "MIT",
   "author": "mbahau",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mbahau/cleanshield.git"
+    "url": "https://github.com/mbahau/adsdnd.git"
   },
-  "homepage": "https://github.com/mbahau/cleanshield#readme",
+  "homepage": "https://github.com/mbahau/adsdnd#readme",
   "type": "module",
   "scripts": {
     "build:icons": "node scripts/generate-icons.js",

@@ -1,7 +1,7 @@
 (() => {
-  const STYLE_ID = 'cleanshield-youtube-style';
-  const ANNOTATION_STYLE_ID = 'cleanshield-youtube-annotations';
-  const STORAGE_KEY = 'cleanshield_settings';
+  const STYLE_ID = 'adsdnd-youtube-style';
+  const ANNOTATION_STYLE_ID = 'adsdnd-youtube-annotations';
+  const STORAGE_KEY = 'adsdnd_settings';
 
   const FALLBACK_CONFIG = {
     playerSelectors: ['#movie_player', '.html5-video-player'],
@@ -82,7 +82,7 @@
 
   function syncMainWorldFlag() {
     try {
-      document.documentElement?.setAttribute('data-cleanshield-yt', isActive() ? 'on' : 'off');
+      document.documentElement?.setAttribute('data-adsdnd-yt', isActive() ? 'on' : 'off');
     } catch {
       // Ignore if documentElement not ready
     }
@@ -110,7 +110,7 @@
     if (!el) {
       el = document.createElement('style');
       el.id = id;
-      el.setAttribute('data-cleanshield', 'youtube');
+      el.setAttribute('data-adsdnd', 'youtube');
       (document.head || document.documentElement).appendChild(el);
     }
     el.textContent = `${valid.join(',\n')} { display: none !important; }`;
@@ -405,7 +405,7 @@
   // Listen for MAIN-world payload strip telemetry (strictly local badge counter)
   window.addEventListener('message', (event) => {
     if (event.source !== window || event.origin !== location.origin) return;
-    if (event.data?.source === 'cleanshield-yt-main' && event.data?.type === 'AD_PAYLOAD_STRIPPED') {
+    if (event.data?.source === 'adsdnd-yt-main' && event.data?.type === 'AD_PAYLOAD_STRIPPED') {
       reportAdHandled('player_response_stripped');
     }
   });

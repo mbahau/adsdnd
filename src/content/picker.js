@@ -1,7 +1,7 @@
 (() => {
   // Prevent multiple simultaneous picker instances on the same tab
-  if (window.__cleanShieldPickerActive) return;
-  window.__cleanShieldPickerActive = true;
+  if (window.__adsDndPickerActive) return;
+  window.__adsDndPickerActive = true;
 
   const overlay = document.createElement('div');
   overlay.style.cssText = [
@@ -31,7 +31,7 @@
     'box-shadow: 0 8px 24px rgba(0,0,0,0.35)',
     'pointer-events: none'
   ].join(';');
-  banner.textContent = 'CleanShield Picker: Click an element to hide it • Press Esc to cancel';
+  banner.textContent = 'AdsDND Picker: Click an element to hide it • Press Esc to cancel';
 
   document.documentElement.appendChild(overlay);
   document.documentElement.appendChild(banner);
@@ -92,7 +92,7 @@
   }
 
   function cleanup() {
-    window.__cleanShieldPickerActive = false;
+    window.__adsDndPickerActive = false;
     document.removeEventListener('mousemove', onMouseMove, true);
     document.removeEventListener('click', onClick, true);
     document.removeEventListener('keydown', onKeyDown, true);

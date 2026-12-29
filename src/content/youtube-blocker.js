@@ -1,8 +1,8 @@
 (() => {
   // Runs in MAIN world at document_start on YouTube pages.
   // Strips ad placement metadata from player responses BEFORE ads are queued.
-  if (window.__cleanShieldYtMainLoaded) return;
-  window.__cleanShieldYtMainLoaded = true;
+  if (window.__adsDndYtMainLoaded) return;
+  window.__adsDndYtMainLoaded = true;
 
   const AD_KEYS = [
     'adPlacements',
@@ -13,7 +13,7 @@
   ];
 
   function isEnabled() {
-    const flag = document.documentElement?.getAttribute('data-cleanshield-yt');
+    const flag = document.documentElement?.getAttribute('data-adsdnd-yt');
     return flag !== 'off';
   }
 
@@ -51,7 +51,7 @@
 
     if (stripped) {
       try {
-        window.postMessage({ source: 'cleanshield-yt-main', type: 'AD_PAYLOAD_STRIPPED' }, location.origin);
+        window.postMessage({ source: 'adsdnd-yt-main', type: 'AD_PAYLOAD_STRIPPED' }, location.origin);
       } catch {
         // Ignore postMessage failures in sandboxed frames
       }

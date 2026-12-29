@@ -1,10 +1,10 @@
-# CleanShield — Ad & YouTube Blocker
+# AdsDND — Ads Do Not Disturb
 
-[![CI](https://github.com/mbahau/cleanshield/actions/workflows/ci.yml/badge.svg)](https://github.com/mbahau/cleanshield/actions/workflows/ci.yml)
+[![CI](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml/badge.svg)](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-green.svg)](manifest.json)
 
-**CleanShield** is a lightweight, zero-telemetry, clean-room **Manifest V3** browser extension for **Microsoft Edge** and **Google Chrome** that unifies:
+**AdsDND** is a lightweight, zero-telemetry, clean-room **Manifest V3** browser extension for **Microsoft Edge** and **Google Chrome** that unifies:
 
 1. **General web ad & tracker blocking** driven by community-maintained filter lists (*Peter Lowe's Ad Servers*, *EasyList*, *EasyPrivacy*).
 2. **YouTube-specific ad handling** (auto-skip skippable video ads, mute & fast-forward unskippable ads, hide banner/companion/overlay/feed ads, optional annotation hiding).
@@ -44,13 +44,13 @@
 
 1. Clone or download this repository:
    ```bash
-   git clone https://github.com/mbahau/cleanshield.git
+   git clone https://github.com/mbahau/adsdnd.git
    ```
 2. Open your browser's extensions page:
    - **Edge:** `edge://extensions`
    - **Chrome:** `chrome://extensions`
 3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the `cleanshield` folder.
+4. Click **Load unpacked** and select the `adsdnd` folder.
 
 > **Note on `declarativeNetRequestFeedback`:** This permission is used strictly to power the local per-tab blocked-ad badge counter and the optional Debug Log inside the popup. No browsing data ever leaves your device.
 
@@ -58,13 +58,13 @@
 
 ## Maintenance Model (Engine vs. Rules)
 
-Ad blockers break mostly because ad domains or page selectors change — not because the core engine breaks. CleanShield is designed to keep maintenance low:
+Ad blockers break mostly because ad domains or page selectors change — not because the core engine breaks. AdsDND is designed to keep maintenance low:
 
 | What changed? | Where to fix it |
 | --- | --- |
 | New ad/tracker domains on the web | Automatically refreshed weekly by [`.github/workflows/update-lists.yml`](.github/workflows/update-lists.yml) or manually via `npm run build:rules` |
 | YouTube changed its skip button or ad slot class | Update [`rules/youtube_config.json`](rules/youtube_config.json) (or test live in **Options → YouTube Selector Config**) |
-| A site breaks because of a blocked request | Pause CleanShield on that site from the popup and open a [Broken Site issue](.github/ISSUE_TEMPLATE/broken_site.md) |
+| A site breaks because of a blocked request | Pause AdsDND on that site from the popup and open a [Broken Site issue](.github/ISSUE_TEMPLATE/broken_site.md) |
 | An ad slipped through on a specific site | Use **Pick & Hide Element** in the popup or open a [Missed Ad issue](.github/ISSUE_TEMPLATE/missed_ad.md) |
 
 ---
@@ -72,7 +72,7 @@ Ad blockers break mostly because ad domains or page selectors change — not bec
 ## Project Structure
 
 ```text
-cleanshield/
+adsdnd/
 ├── manifest.json                 # Manifest V3 configuration (Edge & Chrome)
 ├── icons/                        # Generated PNG icons (16, 32, 48, 128)
 ├── rules/
@@ -120,12 +120,12 @@ npm test
 
 ## Licensing & Attribution
 
-- **CleanShield source code** (everything outside compiled third-party filter lists): licensed under the **[MIT License](LICENSE)**.
+- **AdsDND source code** (everything outside compiled third-party filter lists): licensed under the **[MIT License](LICENSE)**.
 - **Community filter lists** compiled into `rules/ads_basic.json` and `rules/privacy_trackers.json` are sourced from third-party maintainers and remain under their respective licenses (see [`rules/README.md`](rules/README.md)):
   - **EasyList & EasyPrivacy** — dual-licensed under **GPL-3.0** and **CC BY-SA 3.0** (https://easylist.to/)
   - **Peter Lowe's Ad and tracking server list** — free to use with attribution (https://pgl.yoyo.org/adservers/)
 
-CleanShield is a **clean-room implementation** written from scratch. It contains no proprietary code, branding, or premium-bypass logic from any commercial ad blocker.
+AdsDND is a **clean-room implementation** written from scratch. It contains no proprietary code, branding, or premium-bypass logic from any commercial ad blocker.
 
 ---
 
@@ -135,4 +135,4 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) for how to report security issues and review CleanShield's privacy guarantees.
+See [SECURITY.md](SECURITY.md) for how to report security issues and review AdsDND's privacy guarantees.

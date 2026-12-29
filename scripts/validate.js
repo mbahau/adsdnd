@@ -166,4 +166,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('\nAll CleanShield validations passed.');
+console.log('\nAll AdsDND validations passed.');

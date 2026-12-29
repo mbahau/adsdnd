@@ -2,7 +2,7 @@
 
 ## Privacy Guarantees
 
-CleanShield is built with strict privacy principles:
+AdsDND is built with strict privacy principles:
 - **Zero telemetry:** No usage data, visited URLs, or blocked counts are sent anywhere.
 - **Local storage only:** Settings, allowlists, custom domains, custom CSS selectors, and the short debug ring buffer live exclusively in browser storage (`chrome.storage`) / service worker memory.
 - **No runtime remote code execution:** All JavaScript executes locally from the extension package. Community filter lists are compiled into static JSON at build time via `scripts/update-rules.js`.

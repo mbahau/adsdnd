@@ -1,6 +1,6 @@
 ---
 name: Broken site
-about: Report a website that broke while CleanShield was active
+about: Report a website that broke while AdsDND was active
 labels: bug, broken-site
 ---
 
@@ -14,7 +14,7 @@ https://
 Describe what stopped working (video won't load, button missing, layout broken, etc.).
 
 **Which ruleset causes it? (Optional)**
-Toggle rulesets in **CleanShield Options** to check:
+Toggle rulesets in **AdsDND Options** to check:
 - [ ] `ads_basic`
 - [ ] `privacy_trackers`
 - [ ] `youtube_rules`

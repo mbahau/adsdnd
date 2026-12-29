@@ -17,7 +17,7 @@ function fetchText(url, timeoutMs = 25000, redirectsLeft = 5) {
       url,
       {
         headers: {
-          'User-Agent': 'CleanShield-RuleUpdater/1.0 (+https://github.com/mbahau/cleanshield)',
+          'User-Agent': 'AdsDND-RuleUpdater/1.0 (+https://github.com/mbahau/adsdnd)',
           'Accept-Encoding': 'identity'
         }
       },

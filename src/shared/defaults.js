@@ -31,6 +31,6 @@ export const DEFAULT_STATS = {
 };
 
 export const STORAGE_KEYS = {
-  SETTINGS: 'cleanshield_settings',
-  STATS: 'cleanshield_stats'
+  SETTINGS: 'adsdnd_settings',
+  STATS: 'adsdnd_stats'
 };

@@ -1,6 +1,6 @@
 (() => {
-  const STYLE_ID = 'cleanshield-cosmetic-style';
-  const STORAGE_KEY = 'cleanshield_settings';
+  const STYLE_ID = 'adsdnd-cosmetic-style';
+  const STORAGE_KEY = 'adsdnd_settings';
 
   function normalizeHost(hostname) {
     return (hostname || '').toLowerCase().replace(/^www\./, '').replace(/\.+$/, '');
@@ -38,7 +38,7 @@
     if (!style) {
       style = document.createElement('style');
       style.id = STYLE_ID;
-      style.setAttribute('data-cleanshield', 'cosmetic');
+      style.setAttribute('data-adsdnd', 'cosmetic');
       (document.head || document.documentElement).appendChild(style);
     }
     style.textContent = css;

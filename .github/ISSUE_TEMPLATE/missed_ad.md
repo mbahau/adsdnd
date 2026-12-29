@@ -1,6 +1,6 @@
 ---
 name: Missed ad
-about: Report an ad or YouTube ad slot that slipped through CleanShield
+about: Report an ad or YouTube ad slot that slipped through AdsDND
 labels: filter-list, missed-ad
 ---
 

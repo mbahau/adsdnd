@@ -1,6 +1,6 @@
-# Contributing to CleanShield
+# Contributing to AdsDND
 
-Thank you for helping keep CleanShield clean, fast, and maintainable!
+Thank you for helping keep AdsDND clean, fast, and maintainable!
 
 ## Ways to Contribute
 
