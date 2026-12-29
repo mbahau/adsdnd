@@ -2,6 +2,8 @@
 
 Thank you for helping keep AdsDND clean, fast, and maintainable!
 
+> Working with an AI coding agent? See [AGENTS.md](AGENTS.md) for the single authoritative architecture, contract, and maintenance guide.
+
 ## Ways to Contribute
 
 1. **Report a broken site:** Use the *Broken Site* issue template and include the URL plus which ruleset (`ads_basic`, `privacy_trackers`, or `youtube_rules`) causes the issue.
