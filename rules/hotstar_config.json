@@ -1,0 +1,61 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2027-01-02",
+  "description": "Updatable DOM selectors for JioHotstar / Hotstar ad detection, skipping, fast-forwarding, and cosmetic hiding.",
+  "playerSelectors": [
+    "[data-testid='player-container']",
+    "[data-testid='web-player']",
+    "[data-testid='shaka-player']",
+    ".player-container",
+    ".shaka-video-container"
+  ],
+  "adIndicatorSelectors": [
+    "[data-testid='ad-badge']",
+    "[data-testid='ad-label']",
+    "[data-testid='ad-timer']",
+    "[data-testid='ad-countdown']",
+    "[data-testid='ad-overlay']",
+    "[data-testid='ad-cta']",
+    "[data-testid='skip-ad']",
+    "[data-testid='skip-ad-button']",
+    "[data-testid*='ad-indicator' i]",
+    "[data-testid*='ad-pod' i]",
+    "[data-testid*='ad-break' i]",
+    "[class*='ad-badge' i]",
+    "[class*='ad-timer' i]",
+    "[class*='ad-countdown' i]",
+    "[class*='ad-indicator' i]",
+    "[class*='adOverlay' i]",
+    "[class*='ad-overlay' i]"
+  ],
+  "skipButtonSelectors": [
+    "[data-testid='skip-ad-button']",
+    "[data-testid='skip-ad']",
+    "[data-testid*='skip-ad' i] button",
+    "[data-testid*='skip-ad' i]",
+    "button[aria-label*='skip ad' i]",
+    "button[aria-label^='Skip' i]",
+    "[class*='skip-ad' i] button",
+    "button[class*='skip-ad' i]"
+  ],
+  "overlayCloseSelectors": [
+    "[data-testid='ad-close-button']",
+    "[data-testid*='ad-close' i]",
+    "button[aria-label*='close ad' i]"
+  ],
+  "hideSelectors": [
+    "div[data-testid^='bbtype-video']",
+    "div[data-testid^='bbtype-image']",
+    "[data-testid='companion-ad']",
+    "[data-testid*='companion-ad' i]",
+    "[data-testid*='billboard-ad' i]",
+    "[data-testid*='display-ad' i]",
+    "[data-testid*='banner-ad' i]",
+    "[data-testid='ad-banner']",
+    "[data-testid='ad-container']",
+    "[data-testid='ad-slot']",
+    ".ad-banner",
+    ".companion-ad"
+  ],
+  "fastForwardPlaybackRate": 16
+}

@@ -1,4 +1,4 @@
-export const ALL_RULESET_IDS = ['ads_basic', 'privacy_trackers', 'youtube_rules'];
+export const ALL_RULESET_IDS = ['ads_basic', 'privacy_trackers', 'youtube_rules', 'hotstar_rules'];
 
 export const DYNAMIC_RULE_ID_RANGES = {
   ALLOWLIST_START: 1,
@@ -26,7 +26,8 @@ export const DEFAULT_SETTINGS = {
   rulesets: {
     ads_basic: true,
     privacy_trackers: true,
-    youtube_rules: true
+    youtube_rules: true,
+    hotstar_rules: true
   },
   allowlist: [],
   customBlockedDomains: [],

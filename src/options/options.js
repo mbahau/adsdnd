@@ -6,6 +6,7 @@ const els = {
   rsAdsBasic: document.getElementById('rsAdsBasic'),
   rsPrivacy: document.getElementById('rsPrivacy'),
   rsYouTube: document.getElementById('rsYouTube'),
+  rsHotstar: document.getElementById('rsHotstar'),
   youtubeEnabled: document.getElementById('youtubeEnabled'),
   youtubeFastForward: document.getElementById('youtubeFastForward'),
   youtubeHideAnnotations: document.getElementById('youtubeHideAnnotations'),
@@ -153,6 +154,7 @@ function render() {
   els.rsAdsBasic.checked = settings.rulesets.ads_basic !== false;
   els.rsPrivacy.checked = settings.rulesets.privacy_trackers !== false;
   els.rsYouTube.checked = settings.rulesets.youtube_rules !== false;
+  els.rsHotstar.checked = settings.rulesets.hotstar_rules !== false;
 
   els.youtubeEnabled.checked = Boolean(settings.youtubeEnabled);
   els.youtubeFastForward.checked = Boolean(settings.youtubeFastForward);
@@ -213,6 +215,7 @@ async function load() {
 els.rsAdsBasic.addEventListener('change', () => update({ rulesets: { ads_basic: els.rsAdsBasic.checked } }));
 els.rsPrivacy.addEventListener('change', () => update({ rulesets: { privacy_trackers: els.rsPrivacy.checked } }));
 els.rsYouTube.addEventListener('change', () => update({ rulesets: { youtube_rules: els.rsYouTube.checked } }));
+els.rsHotstar.addEventListener('change', () => update({ rulesets: { hotstar_rules: els.rsHotstar.checked } }));
 
 els.youtubeEnabled.addEventListener('change', () => update({ youtubeEnabled: els.youtubeEnabled.checked }));
 els.youtubeFastForward.addEventListener('change', () => update({ youtubeFastForward: els.youtubeFastForward.checked }));

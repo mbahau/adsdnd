@@ -477,6 +477,27 @@ async function handleMessage(message, sender) {
       return { stats: cachedStats };
     }
 
+    case 'REPORT_HOTSTAR_AD': {
+      const tabId = sender?.tab?.id;
+      if (typeof tabId === 'number' && tabId >= 0) {
+        tabBlockedCounts.set(tabId, (tabBlockedCounts.get(tabId) || 0) + 1);
+        await updateBadgeForTab(tabId, sender.tab.url);
+      }
+      cachedStats.totalBlocked += 1;
+      scheduleStatsPersist();
+
+      if (cachedSettings.debugMode) {
+        pushDebugEntry({
+          type: 'hotstar',
+          rulesetId: 'hotstar_handler',
+          ruleId: message.reason || 'skip',
+          target: message.detail || 'hotstar.com',
+          tabId
+        });
+      }
+      return { stats: cachedStats };
+    }
+
     case 'CLEAR_DEBUG_LOG': {
       debugLog.length = 0;
       return { debugLog: [] };

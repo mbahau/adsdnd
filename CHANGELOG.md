@@ -2,6 +2,15 @@
 
 All notable changes to AdsDND will be documented in this file.
 
+## [1.3.2] - 2027-01-02
+
+### Added
+- **Two-layer JioHotstar / Hotstar ad handling:**
+  - Added static DNR ruleset `rules/hotstar_rules.json` (8 conservative rules blocking `hesads.akamaized.net`, `ads.hotstar.com`, `videoads.hotstar.com`, `fp-analytics.hotstar.com`, `events-analytics.hotstar.com`, `cws-hotstar.conviva.com`, `hotstar.com/ads/`, and `jiohotstar.com/ads/` without blocking core playback/auth/BFF APIs).
+  - Added `src/content/hotstar-blocker.js` (`MAIN` world, `document_start`) to prune `intervention_data` (`interventions`, `preroll`, `midroll`, `ad_breaks`, `ad_cues`, `sources[].meta.midroll`) from `window.__NEXT_DATA__`, `JSON.parse`, and `Response.prototype.json`.
+  - Added `src/content/hotstar.js` (isolated world, `document_start`) + `rules/hotstar_config.json` to hide Hotstar ad overlays (`div[data-testid^="bbtype-video"]`, `div[data-testid^="bbtype-image"]`, companion ads), click visible Skip Ad buttons, mute and fast-forward unskippable/SSAI ads without seeking to `video.duration`, and restore audio/playback speed afterward.
+  - Added `REPORT_HOTSTAR_AD` message handler in `service-worker.js`, `hotstar_rules` toggle in Options, cross-file sync checks in `scripts/validate.js`, and unit tests in `tests/hotstar-blocker.test.js`.
+
 ## [1.3.1] - 2027-01-01
 
 ### Changed

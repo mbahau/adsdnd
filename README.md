@@ -1,7 +1,7 @@
 # AdsDND — Ads Do Not Disturb
 
 [![CI](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml/badge.svg)](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.3.1-emerald.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.2-emerald.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-green.svg)](manifest.json)
 
@@ -18,10 +18,11 @@
 ## Features
 
 - **Network-level ad & tracker blocking (`declarativeNetRequest`)**
-  - Three independent static rulesets you can toggle on/off:
+  - Four independent static rulesets you can toggle on/off:
     - `ads_basic` — **12,000** rules (prioritizing *Peter Lowe's Ad Servers* + *EasyList* root domains)
     - `privacy_trackers` — **10,000** rules (*EasyPrivacy*)
     - `youtube_rules` — **10** curated YouTube ad & telemetry endpoints
+    - `hotstar_rules` — **8** curated JioHotstar/Hotstar ad CDN & ad-analytics endpoints
   - Runs natively inside the browser engine with minimal CPU and memory overhead.
 - **Two-Layer YouTube Ad Handler (config-driven)**
   - **Layer 1 (`MAIN` world — `youtube-blocker.js`):** strips `adPlacements`, `playerAds`, `adSlots`, `adBreakHeartbeatParams`, and `adBreakParams` from `ytInitialPlayerResponse`, `JSON.parse`, and `Response.prototype.json` before ads play.

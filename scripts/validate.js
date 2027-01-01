@@ -193,6 +193,8 @@ function validateSyncContracts(manifest) {
   const cosmeticJs = readText('src/content/cosmetic.js') || '';
   const youtubeJs = readText('src/content/youtube.js') || '';
   const ytBlockerJs = readText('src/content/youtube-blocker.js') || '';
+  const hotstarJs = readText('src/content/hotstar.js') || '';
+  const hotstarBlockerJs = readText('src/content/hotstar-blocker.js') || '';
   const rulesReadme = readText('rules/README.md') || '';
   const sources = readJson('rules/sources.json') || {};
 
@@ -247,7 +249,7 @@ function validateSyncContracts(manifest) {
   const storageKeyMatch = defaultsJs.match(/SETTINGS:\s*'([^']+)'/);
   const settingsKey = storageKeyMatch?.[1];
   if (settingsKey) {
-    for (const [file, text] of [['src/content/cosmetic.js', cosmeticJs], ['src/content/youtube.js', youtubeJs]]) {
+    for (const [file, text] of [['src/content/cosmetic.js', cosmeticJs], ['src/content/youtube.js', youtubeJs], ['src/content/hotstar.js', hotstarJs]]) {
       const m = text.match(/STORAGE_KEY\s*=\s*'([^']+)'/);
       if (!m || m[1] !== settingsKey) {
         fail(`Storage key drift: ${file} (${m?.[1] || 'missing'}) !== defaults.js (${settingsKey})`);
@@ -257,7 +259,7 @@ function validateSyncContracts(manifest) {
   const updatesKeyMatch = defaultsJs.match(/UPDATES:\s*'([^']+)'/);
   const updatesKey = updatesKeyMatch?.[1];
   if (updatesKey) {
-    for (const [file, text] of [['src/content/cosmetic.js', cosmeticJs], ['src/content/youtube.js', youtubeJs]]) {
+    for (const [file, text] of [['src/content/cosmetic.js', cosmeticJs], ['src/content/youtube.js', youtubeJs], ['src/content/hotstar.js', hotstarJs]]) {
       const m = text.match(/UPDATES_KEY\s*=\s*'([^']+)'/);
       if (!m || m[1] !== updatesKey) {
         fail(`Updates key drift: ${file} (${m?.[1] || 'missing'}) !== defaults.js (${updatesKey})`);
@@ -265,10 +267,15 @@ function validateSyncContracts(manifest) {
     }
   }
 
-  // 5. YouTube MAIN <-> isolated world contract sync
+  // 5. YouTube & Hotstar MAIN <-> isolated world contract sync
   for (const token of ['data-adsdnd-yt', 'adsdnd-yt-main', 'AD_PAYLOAD_STRIPPED']) {
     if (!ytBlockerJs.includes(token) || !youtubeJs.includes(token)) {
       fail(`YouTube IPC drift: token "${token}" missing in either youtube-blocker.js or youtube.js`);
+    }
+  }
+  for (const token of ['data-adsdnd-hotstar', 'adsdnd-hotstar-main', 'AD_PAYLOAD_STRIPPED']) {
+    if (!hotstarBlockerJs.includes(token) || !hotstarJs.includes(token)) {
+      fail(`Hotstar IPC drift: token "${token}" missing in either hotstar-blocker.js or hotstar.js`);
     }
   }
 
@@ -307,6 +314,7 @@ if (process.argv.includes('--dist')) {
 validateSyncContracts(sourceManifest);
 readJson('rules/cosmetic_selectors.json');
 readJson('rules/youtube_config.json');
+readJson('rules/hotstar_config.json');
 validateJsSyntax();
 
 if (errors.length > 0) {
