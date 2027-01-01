@@ -309,6 +309,18 @@ ext.storage.onChanged.addListener((changes, areaName) => {
 // Track matched network rules for badge counters & local debug log
 if (ext.declarativeNetRequest.onRuleMatchedDebug) {
   ext.declarativeNetRequest.onRuleMatchedDebug.addListener((info) => {
+    const ruleId = info.rule?.ruleId;
+    const rulesetId = info.rule?.rulesetId;
+    const isDynamic = !rulesetId || rulesetId === '_dynamic' || rulesetId === 'dynamic';
+    if (
+      isDynamic &&
+      typeof ruleId === 'number' &&
+      ruleId >= DYNAMIC_RULE_ID_RANGES.ALLOWLIST_START &&
+      ruleId <= DYNAMIC_RULE_ID_RANGES.ALLOWLIST_MAX
+    ) {
+      return;
+    }
+
     const tabId = info.request?.tabId;
     if (typeof tabId === 'number' && tabId >= 0) {
       tabBlockedCounts.set(tabId, (tabBlockedCounts.get(tabId) || 0) + 1);
@@ -471,6 +483,10 @@ async function handleMessage(message, sender) {
     }
 
     case 'RESET_STATS': {
+      if (statsPersistTimer) {
+        clearTimeout(statsPersistTimer);
+        statsPersistTimer = null;
+      }
       cachedStats = { ...DEFAULT_STATS };
       tabBlockedCounts.clear();
       await ext.storage.local.set({ [STORAGE_KEYS.STATS]: cachedStats });

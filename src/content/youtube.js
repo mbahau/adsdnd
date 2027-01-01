@@ -78,7 +78,7 @@
   }
 
   function isActive() {
-    if (!settings.enabled || !settings.youtubeEnabled) return false;
+    if (settings.enabled === false || settings.youtubeEnabled === false) return false;
     const host = normalizeHost(location.hostname);
     return !isAllowlisted(host, settings.allowlist);
   }
@@ -92,7 +92,9 @@
   }
 
   function isSafeSelector(selector) {
-    return typeof selector === 'string' && selector.trim().length > 0 && !/[{};<]/.test(selector) && !/\/\*|\*\//.test(selector);
+    if (typeof selector !== 'string') return false;
+    const trimmed = selector.trim();
+    return trimmed.length > 0 && trimmed.length <= 500 && !/[{};<]/.test(trimmed) && !/\/\*|\*\//.test(trimmed);
   }
 
   function isElementVisible(el) {
@@ -319,10 +321,8 @@
       if (skipBtn) {
         triggerRealClick(skipBtn);
         reportAdHandled('ad_skipped');
-      }
-
-      // 3. Mute, speed up, and seek to end on both skippable (during countdown) & unskippable ads
-      if (settings.youtubeFastForward && video) {
+      } else if (settings.youtubeFastForward !== false && video) {
+        // 3. Mute, speed up, and seek to end during countdown & unskippable ads
         if (!savedVideoState || savedVideoState.video !== video) {
           savedVideoState = {
             video,

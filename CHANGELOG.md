@@ -2,6 +2,16 @@
 
 All notable changes to AdsDND will be documented in this file.
 
+## [1.3.1] - 2027-01-01
+
+### Changed
+- Refreshed community filter lists (`rules/ads_basic.json` and `rules/privacy_trackers.json`) from upstream sources.
+
+### Fixed
+- Ignore dynamic allowlist rule matches (`id` 1–4999) in `onRuleMatchedDebug` so allowlisted sites do not inflate blocked counters or debug logs, and clear any pending `statsPersistTimer` on `RESET_STATS`.
+- Enforce the 500-char CSS selector length limit in `youtube.js`, avoid fast-forwarding/double-reporting in the same tick as clicking a skip button, and treat omitted boolean flags in partial `adsdnd_settings` objects as enabled in `cosmetic.js` and `youtube.js`.
+- Extend `youtube-blocker.js` `JSON.parse` inspection to `adBreakParams`, `adBreakHeartbeatParams`, and `onResponseReceivedEndpoints`, and include `/youtubei/v1/reel/` in `Response.prototype.json` inspection.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

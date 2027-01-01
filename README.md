@@ -1,7 +1,7 @@
 # AdsDND — Ads Do Not Disturb
 
 [![CI](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml/badge.svg)](https://github.com/mbahau/adsdnd/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.3.0-emerald.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.1-emerald.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-green.svg)](manifest.json)
 

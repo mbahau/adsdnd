@@ -92,7 +92,10 @@
         'adPlacements' in result ||
         'playerAds' in result ||
         'adSlots' in result ||
-        'playerResponse' in result
+        'adBreakParams' in result ||
+        'adBreakHeartbeatParams' in result ||
+        'playerResponse' in result ||
+        'onResponseReceivedEndpoints' in result
       )
     ) {
       stripAds(result);
@@ -109,7 +112,8 @@
         !url ||
         url.includes('/youtubei/v1/player') ||
         url.includes('/youtubei/v1/next') ||
-        url.includes('/youtubei/v1/browse');
+        url.includes('/youtubei/v1/browse') ||
+        url.includes('/youtubei/v1/reel/');
 
       if (!shouldInspect || !isEnabled()) {
         return origJson.apply(this, arguments);

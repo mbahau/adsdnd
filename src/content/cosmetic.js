@@ -82,7 +82,7 @@
         : [];
       const host = normalizeHost(location.hostname);
 
-      if (!settings.enabled || !settings.cosmeticEnabled || isAllowlisted(host, settings.allowlist)) {
+      if (settings.enabled === false || settings.cosmeticEnabled === false || isAllowlisted(host, settings.allowlist)) {
         removeStyle();
         return;
       }

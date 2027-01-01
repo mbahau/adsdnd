@@ -16,7 +16,7 @@ It was built to replace running multiple overlapping ad blockers with **one mini
 4. **Low-maintenance separation of concerns:** the extension **engine** (`src/`) is decoupled from **filter rules & YouTube DOM selectors** (`rules/`), refreshed automatically by CI.
 
 - **Repository:** `https://github.com/mbahau/adsdnd` (public, default branch: `main`)
-- **Current version:** `1.3.0`
+- **Current version:** `1.3.1`
 - **Runtime:** Cross-browser Manifest V3 (`dist/chromium/` for Chromium 111+ / Edge / Chrome / Brave / Arc / Opera / Vivaldi / Chromium AI browsers; `dist/firefox/` for Firefox 128+ / Zen / LibreWolf / Floorp / Waterfox; Safari convertible via Xcode).
 - **Tooling runtime:** Node.js `>=18` with **zero npm dependencies**
 
